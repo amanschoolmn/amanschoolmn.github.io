@@ -410,7 +410,8 @@ html[data-theme="dark"] .chip.on{background:var(--gold-bright);border-color:var(
 .rp-days{display:grid;gap:8px}.rp-day{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.rp-day.today{border-color:var(--gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 25%,transparent)}.rp-day.done{background:color-mix(in srgb,var(--ok) 8%,var(--surface))}
 .rp-why{margin:0;padding-left:18px;display:grid;gap:7px;font-size:13.5px;line-height:1.5}
 .pt-hero{display:flex;gap:16px;flex-wrap:wrap;align-items:center;padding:22px 26px;border-radius:20px;margin-bottom:14px;color:#f6efe0;background:radial-gradient(120% 140% at 0% 0%,#256146 0%,#1a4a35 45%,#0f2c20 100%);border:1px solid #d9ac5466;box-shadow:0 6px 22px rgba(15,44,32,.3)}
-.pt-ar{font-family:'Amiri Arabic','Amiri','Scheherazade New',serif;direction:rtl}.pt-title{font-size:28px;color:#e6c277;line-height:1.5}
+.pt-ar{font-family:'Amiri Arabic','Amiri','Scheherazade New',serif;direction:rtl}
+.pt-ar,.pt-ar *,.pt-opt.ar{font-weight:400!important}.pt-title{font-size:28px;color:#e6c277;line-height:1.5}
 .pt-parts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.pt-part{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--pc);border-radius:14px;padding:11px 13px;display:flex;flex-direction:column;gap:3px}.pt-part .pt-ar{font-size:17px;color:var(--pc);text-align:right}.pt-part small{font-size:11px;color:var(--ink3)}
 .pt-c{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink3);font:700 11px var(--f-mono);cursor:pointer;padding:0}
 .pt-c.mini{width:auto;height:18px;min-width:0;flex:1;border-radius:4px;border-width:1px;cursor:pointer}.pt-legend .pt-c.mini{display:inline-block;width:14px;flex:none}
@@ -14457,7 +14458,7 @@ const PT = {
     $$('[data-pt]',o).forEach(x=>x.onclick=()=>show(x.dataset.pt)); show(tab||'learn');
     $('[data-x=c]',o).onclick=()=>{ PT.audio.stop(); o.remove(); };
     $$('[data-nav]',o).forEach(x=>x.onclick=()=>{ o.remove(); PT.study(sid,n+ +x.dataset.nav); });
-    $$('[data-st]',o).forEach(x=>x.onclick=()=>{ PT.setSt(s,n,x.dataset.st); o.remove(); toast('Bayt '+n+' → '+({mem:'memorized ✅',learning:'learning 🌱',none:'cleared'})[x.dataset.st]); Router.render(); if(QJ.root) QJ.refresh(); });
+    $$('[data-st]',o).forEach(x=>x.onclick=()=>{ PT.setSt(s,n,x.dataset.st); o.remove(); toast('Bayt '+n+' → '+({mem:'memorized ✅',learning:'learning 🌱',none:'cleared'})[x.dataset.st]); Router.render(); if(QJ.root) QJ.refresh(); if(x.dataset.st==='mem'&&n<47) PT.study(sid,n+1); });
   },
   /* ---------- quiz ---------- */
   quiz(sid){
