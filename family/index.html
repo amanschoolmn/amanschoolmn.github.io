@@ -254,7 +254,7 @@ function ring(n,tot,lab){
   [['#e4dcc8',C],['#b8872a',C*Math.max(0,Math.min(1,n/tot))]].forEach(function(a,i){ var c=document.createElementNS(NS,'circle'); c.setAttribute('cx','64'); c.setAttribute('cy','64'); c.setAttribute('r',R); c.setAttribute('fill','none'); c.setAttribute('stroke',a[0]); c.setAttribute('stroke-width','12'); if(i){ c.setAttribute('stroke-linecap','round'); c.setAttribute('stroke-dasharray',a[1]+' '+C); } svg.appendChild(c); });
   w.appendChild(svg); var mid=el('div','mid'); mid.appendChild(el('b',null,String(n))); mid.appendChild(el('span',null,'of '+tot+' '+lab)); w.appendChild(mid); return w;
 }
-function avatar(k){ var a=el('div','av'), left=[]; if(k.pf&&/^student_\d+\.(jpe?g|webp|png)$/i.test(k.pf)) left.push('files/students/'+k.pf); if(k.ph) left.push(k.ph);
+function avatar(k){ var a=el('div','av'), left=[]; if(k.pf&&/^student_\d+\.(jpe?g|webp|png)$/i.test(k.pf)) { left.push("files/students/"+k.pf); left.push('https://amanschoolmn.org/central/files/students/'+k.pf); } if(k.ph) left.push(k.ph);
   if(!left.length){ a.textContent=initials(k.nm); return a; }
   var i=new Image(); i.alt=''; i.onerror=function(){ var n=left.shift(); if(n) i.src=n; else { i.remove(); a.textContent=initials(k.nm); } }; i.src=left.shift(); a.appendChild(i); return a; }
 function baytRow(b,done){ var r=el('div','bayt'+(done?' done':'')); r.appendChild(el('div','bn',done?'✓':String(b.n))); var body=el('div'); body.appendChild(arText(b.a)); if(b.en) body.appendChild(el('div','en',b.en)); r.appendChild(body); return r; }
