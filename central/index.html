@@ -422,7 +422,7 @@ html[data-theme="dark"] .chip.on{background:var(--gold-bright);border-color:var(
 .pt-c.due{background:color-mix(in srgb,var(--bad) 18%,var(--surface));border-color:var(--bad);color:var(--bad)}
 .pt-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--ink2);margin-bottom:8px}.pt-legend span{display:flex;align-items:center;gap:5px}
 .pt-asgc{font:700 11px var(--f-mono);text-align:center;border-radius:99px;padding:2px 0;background:var(--surface2);color:var(--ink2)}.pt-asgc.ok{background:color-mix(in srgb,var(--ok) 18%,var(--surface));color:var(--ok)}.pt-asgc.late{background:color-mix(in srgb,var(--bad) 16%,var(--surface));color:var(--bad)}
-.pt-board{overflow-x:auto;padding-bottom:4px}.pt-board>*{min-width:max-content}.pt-brow,.pt-bhead{display:grid;grid-template-columns:150px minmax(440px,1fr) 40px 40px 74px 58px;gap:8px;align-items:center;margin-bottom:5px}
+.pt-board{overflow-x:auto;padding-bottom:4px}.pt-board>*{min-width:max-content}.pt-brow,.pt-bhead{display:grid;grid-template-columns:150px minmax(440px,1fr) 40px 40px 82px 58px;gap:8px;align-items:center;margin-bottom:5px}
 .pt-brow .pt-bname{position:sticky;left:0;z-index:2;background:var(--surface);padding:2px 6px 2px 0}
 .pt-nums{display:flex;gap:2px}.pt-nums span{flex:1;text-align:center;font:600 8.5px var(--f-mono);color:var(--ink3);height:11px;overflow:visible;white-space:nowrap}
 .pt-c.sec{margin-left:5px}.pt-nums span.sec{margin-left:5px}
@@ -480,7 +480,7 @@ html[data-theme="dark"] .chip.on{background:var(--gold-bright);border-color:var(
 .pt-foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
 .pt-opts{display:grid;gap:8px}.pt-opt{text-align:left;padding:11px 13px;border-radius:11px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:500 14px/1.45 var(--f-ui);cursor:pointer}.pt-opt.ar{font-family:'Amiri Arabic','Amiri',serif;font-size:21px;direction:rtl;text-align:center}.pt-opt:hover:not(:disabled){border-color:var(--gold)}.pt-opt.ok{background:color-mix(in srgb,var(--ok) 20%,var(--surface));border-color:var(--ok)}.pt-opt.bad{background:color-mix(in srgb,var(--bad) 18%,var(--surface));border-color:var(--bad)}
 .qj-jz.poem{background:#1a4a35;color:#f4ead6}
-@media(max-width:720px){.rp-kpis,.pt-parts{grid-template-columns:repeat(2,1fr)}.pt-brow,.pt-bhead{grid-template-columns:96px minmax(400px,1fr) 34px 34px 64px 50px}.pt-hero{padding:18px 16px}.pt-title{font-size:22px}.rp-day{grid-template-columns:38px 1fr auto}}
+@media(max-width:720px){.rp-kpis,.pt-parts{grid-template-columns:repeat(2,1fr)}.pt-brow,.pt-bhead{grid-template-columns:96px minmax(400px,1fr) 34px 34px 74px 50px}.pt-hero{padding:18px 16px}.pt-title{font-size:22px}.rp-day{grid-template-columns:38px 1fr auto}}
 /* ---- Admissions logos + Amaanah hero ---- */
 .logo-tile{flex-shrink:0;background:#fffdf6;border:1px solid var(--line);border-radius:16px;padding:8px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .logo-tile img{display:block;height:96px;width:auto;max-width:130px;object-fit:contain}
@@ -1355,7 +1355,7 @@ a,button,input,select,textarea,[data-go],label{touch-action:manipulation;-webkit
       <h1>AMAN Central<span class="ar">المدرسة النورية</span></h1>
     </div>
     <nav class="nav" id="nav"></nav>
-    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 116<span id="foot-count" hidden>0</span></div>
+    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 117<span id="foot-count" hidden>0</span></div>
   </aside>
   <nav id="tabbar" aria-label="Quick navigation"><a href="#/dashboard" data-tb="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>Home</a><a href="#/students" data-tb="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.5-6 7-6s6.2 2 7 6"/></svg>Students</a><a href="#" data-tb="classmode" id="tbClass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></svg>Class Mode</a><a href="#/teacher" data-tb="teacher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 4.5 5 5L8 21H3v-5Z"/></svg>Teach</a><a href="#" data-tb="more" id="tbMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</a></nav>
 
@@ -14514,6 +14514,7 @@ const PT = {
   move(s){ const log=(s.poem&&s.poem.log)||[], t=today(), c7=RP.addDays(t,-7), c21=RP.addDays(t,-21), wk=[0,0,0,0];
     log.forEach(l=>{ if(l.act!=='mem') return; const d=PT.diff(l.date); if(d<28) wk[3-Math.floor(d/7)]++; });
     const last=log[0]?log[0].date:null; return {w:log.filter(l=>l.act==='mem'&&l.date>=c7).length, wk, last, stuck:!!last&&last<c21, lastD:last?PT.diff(last):null}; },
+  lastPass(s){ let best=''; ((s.poem&&s.poem.log)||[]).forEach(l=>{ const a=String(l.act||''); if((a==='mem'||a.indexOf('check-')===0)&&l.date&&l.date>best) best=l.date; }); if(!best){ const B=(s.poem&&s.poem.b)||{}; Object.keys(B).forEach(k=>{ const b=B[k]; if(b&&b.st==='mem'&&!b.bulk&&b.date&&b.date>best) best=b.date; }); } return best||null; },
   grpKey(r){ if(r.m.memN===47) return PT.errN(r.s)?'b':'a'; if(!r.m.memN&&!r.m.learn) return 'z'; return 'p'+(5-poemPart(r.m.next||47).n); },
   grpLab(k){ if(k==='a') return '🌟 Finished the poem'; if(k==='b') return '✨ Polishing — all 47 learned, mistakes to fix'; if(k==='z') return 'Not started yet'; const p=POEM_PARTS[4-(+k.slice(1))]; return 'Working in Part '+p.n+' · '+p.en; },
   quick(btn){
@@ -14571,9 +14572,9 @@ const PT = {
     const sortedRows=rows.slice().sort(sorters[bs.sort]||sorters.name);
     const xc=n=>(secStart.has(n)?' sec':'')+(exp>=1&&n===exp?' pace':'');
     const rowHTML=r=>{ const mv=PT.move(r.s), fin=r.m.memN===47&&!PT.errN(r.s), pol=r.m.memN===47&&!fin, dl=exp==null?null:r.m.contig-exp, started=r.m.memN||r.m.learn, asg=PT.dueList(r.s), asgH=asg?`<span class="pt-asgc ${asg.done?'ok':asg.late?'late':''}" title="Assigned: bayt${asg.all.length>1?'s':''} ${PT.rng(asg.all)}${asg.date?' · due '+fmtDate(asg.date):''}">${asg.done?'✓':(asg.all.length-asg.left.length)+'/'+asg.all.length}</span>`:'<span class="pt-asgc"></span>';
-      const mx=Math.max(1,...mv.wk), mvH=fin?'<span class="pt-mv">🌟</span>':pol?'<span class="pt-mv" title="All 47 learned — mistakes still open">✨ '+PT.errN(r.s)+' to fix</span>':!started?'<span class="pt-mv"></span>'
-        :mv.stuck?`<span class="pt-mv stuck" title="No poem progress logged for ${mv.lastD} days">🧊 ${Math.round(mv.lastD/7)}w</span>`
-        :`<span class="pt-mv" title="New bayts per week, last 4 weeks"><span class="sp4">${mv.wk.map(c=>`<i style="height:${Math.round(c/mx*100)}%"></i>`).join('')}</span>${mv.last?'+'+mv.w+' wk':'—'}</span>`;
+      const lp=PT.lastPass(r.s), lpTxt=lp?(()=>{ const D=parseLocalDate(lp), o={month:'short',day:'numeric'}; if(D.getFullYear()!==new Date().getFullYear()) o.year='2-digit'; return D.toLocaleDateString('en-US',o); })():'', lpAge=lp?PT.diff(lp):null,
+        mvH=!lp?'<span class="pt-mv" title="No pass recorded yet">'+(started?'—':'')+'</span>'
+        :`<span class="pt-mv${lpAge>=21?' stuck':''}" title="Last passed ${esc(fmtDate(lp))} (${lpAge===0?'today':lpAge+' day'+(lpAge===1?'':'s')+' ago'})${pol?' · all 47 learned, '+PT.errN(r.s)+' mistakes to fix':''}">${lpAge>=21?'🧊 ':fin?'🌟 ':pol?'✨ ':''}${lpTxt}</span>`;
       return `<div class="pt-brow"><button class="pt-bname" data-go="#/poem/${r.s.id}">${avatarHTML(r.s,'width:22px;height:22px;border-radius:50%;font-size:8px;flex-shrink:0')}<span dir="auto">${esc(r.s.preferredName||r.s.name)}</span></button><div class="pt-strip">${[...Array(47)].map((_,i)=>PT.cell(r.s,i+1,true).replace('data-ptb','data-ptq').replace('class="pt-c ','class="pt-c'+xc(i+1)+' ')).join('')}</div><span class="pt-bn">${r.m.memN}</span><span class="pt-dl ${dl==null?'z':dl>=0?'ok':'bad'}" title="${dl==null?'':dl>=0?'ahead of the class pace':'behind the class pace'}">${dl==null?'':dl>0?'+'+dl:dl<0?'−'+(-dl):'0'}</span>${mvH}${asgH}</div>`; };
     let bodyHTML='';
     if(bs.group){ const keys=[...new Set(sortedRows.map(PT.grpKey))].sort(); keys.forEach(k=>{ const gr=sortedRows.filter(r=>PT.grpKey(r)===k); bodyHTML+=`<div class="pt-grp">${PT.grpLab(k)} <i></i><b>${gr.length}</b></div>`+gr.map(rowHTML).join(''); }); }
@@ -14581,7 +14582,7 @@ const PT = {
     const wkRow=(()=>{ const N=rows.length||1; return `<div class="pt-brow pt-wkrow" style="margin-top:8px"><span class="lab" title="Share of the class that has each bayt memorized — tap a bar to see who needs it">Class has it ↑</span><div class="pt-strip">${[...Array(47)].map((_,i)=>{ const n=i+1, have=rows.filter(r=>PT.isMem(r.s,n)).length, p=have/N*100, c=p>=75?'var(--ok)':p>=40?'var(--gold)':'var(--bad)'; return `<button class="pt-wk${xc(n).replace(' pace','')}" data-ptcol="${n}" title="Bayt ${n} — ${have} of ${N} (${Math.round(p)}%)"><i style="height:${Math.max(6,p)}%;background:${c};opacity:${have?1:.25}"></i></button>`; }).join('')}</div><span></span><span></span><span></span><span></span></div>`; })();
     const boardHTML = !rows.length ? '<p style="color:var(--ink3)">No Level 3 students.</p>'
       : '<div class="pt-bhead"><span></span><div class="pt-strip">'+POEM_PARTS.map(p=>'<div class="pt-bp" style="flex:'+(p.b-p.a+1)+';background:'+p.c+'">P'+p.n+'</div>').join('')+'</div><span></span><span></span><span></span><span></span></div>'
-        + '<div class="pt-bhead" style="margin-bottom:3px"><span></span><div class="pt-nums">'+[...Array(47)].map((_,i)=>{ const n=i+1; return `<span class="${xc(n).trim()}" title="${exp>=1&&n===exp?'Class pace — bayt '+n:''}">${n===1||n%5===0||(exp>=1&&n===exp)?n:''}</span>`; }).join('')+'</div><span class="ai-sub" style="font-size:9.5px;text-align:center">bayts</span><span class="ai-sub" style="font-size:9.5px;text-align:center" title="Contiguous bayts vs class pace">vs pace</span><span class="ai-sub pt-mvh" style="font-size:9.5px">this week</span><span class="ai-sub" style="font-size:9.5px;text-align:center">due</span></div>'
+        + '<div class="pt-bhead" style="margin-bottom:3px"><span></span><div class="pt-nums">'+[...Array(47)].map((_,i)=>{ const n=i+1; return `<span class="${xc(n).trim()}" title="${exp>=1&&n===exp?'Class pace — bayt '+n:''}">${n===1||n%5===0||(exp>=1&&n===exp)?n:''}</span>`; }).join('')+'</div><span class="ai-sub" style="font-size:9.5px;text-align:center">bayts</span><span class="ai-sub" style="font-size:9.5px;text-align:center" title="Contiguous bayts vs class pace">vs pace</span><span class="ai-sub pt-mvh" style="font-size:9.5px" title="Date of the last bayt you passed or rechecked">last passed</span><span class="ai-sub" style="font-size:9.5px;text-align:center">due</span></div>'
         + bodyHTML + wkRow;
     // Saturday lesson groups
     const nextMap={}; rows.forEach(r=>{ if(r.m.next) (nextMap[r.m.next]=nextMap[r.m.next]||[]).push(r.s); });
@@ -14748,7 +14749,7 @@ const PT = {
     $$('[data-pt]',o).forEach(x=>x.onclick=()=>show(x.dataset.pt)); show(tab||'learn');
     $('[data-x=c]',o).onclick=()=>{ PT.audio.stop(); o.remove(); };
     $$('[data-nav]',o).forEach(x=>x.onclick=()=>{ o.remove(); PT.study(sid,n+ +x.dataset.nav); });
-    $$('[data-st]',o).forEach(x=>x.onclick=()=>{ const pv=s.poem&&s.poem.b&&s.poem.b[n]?JSON.parse(JSON.stringify(s.poem.b[n])):null, ll=((s.poem&&s.poem.log)||[]).length, adv=x.dataset.st==='mem'&&n<47; PT.setSt(s,n,x.dataset.st); o.remove(); toast('Bayt '+n+' → '+({mem:'memorized ✅',learning:'learning 🌱',none:'cleared'})[x.dataset.st]+(adv?' · now bayt '+(n+1):''),()=>{ PT.undoSet(s,n,pv,ll); Router.render(); if(QJ.root) QJ.refresh(); PT.study(sid,n); }); Router.render(); if(QJ.root) QJ.refresh(); if(adv) PT.study(sid,n+1); });
+    $$('[data-st]',o).forEach(x=>x.onclick=()=>{ const pv=s.poem&&s.poem.b&&s.poem.b[n]?JSON.parse(JSON.stringify(s.poem.b[n])):null, ll=((s.poem&&s.poem.log)||[]).length, adv=(x.dataset.st==='mem'||x.dataset.st==='learning')&&n<47; PT.setSt(s,n,x.dataset.st); o.remove(); toast('Bayt '+n+' → '+({mem:'memorized ✅',learning:'learning 🌱',none:'cleared'})[x.dataset.st]+(adv?' · now bayt '+(n+1):''),()=>{ PT.undoSet(s,n,pv,ll); Router.render(); if(QJ.root) QJ.refresh(); PT.study(sid,n); }); Router.render(); if(QJ.root) QJ.refresh(); if(adv) PT.study(sid,n+1); });
   },
   /* ---------- quiz ---------- */
   quiz(sid){
