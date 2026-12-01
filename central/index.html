@@ -1355,7 +1355,7 @@ a,button,input,select,textarea,[data-go],label{touch-action:manipulation;-webkit
       <h1>AMAN Central<span class="ar">المدرسة النورية</span></h1>
     </div>
     <nav class="nav" id="nav"></nav>
-    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 115<span id="foot-count" hidden>0</span></div>
+    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 116<span id="foot-count" hidden>0</span></div>
   </aside>
   <nav id="tabbar" aria-label="Quick navigation"><a href="#/dashboard" data-tb="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>Home</a><a href="#/students" data-tb="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.5-6 7-6s6.2 2 7 6"/></svg>Students</a><a href="#" data-tb="classmode" id="tbClass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></svg>Class Mode</a><a href="#/teacher" data-tb="teacher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 4.5 5 5L8 21H3v-5Z"/></svg>Teach</a><a href="#" data-tb="more" id="tbMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</a></nav>
 
@@ -14249,16 +14249,22 @@ const PT = {
     if(PT.sum(s).memN===47&&!PT.errN(s)){ let dt=''; for(let n=1;n<=47;n++){ const b=P[n]; if(b&&b.date>dt) dt=b.date; } if(dt>=cut) out.push({k:'poem',t:'Memorized the whole Tawḥīd poem',d:dt}); }
     (DB.data.achievements||[]).filter(a=>a.sid===s.id&&a.date&&(a.type==='sotm'?a.date>=cutS:(/^Promoted/.test(a.text||'')&&a.date>=cut))).forEach(a=>out.push({k:a.type==='sotm'?'sotm':'promo',t:String(a.text).replace(/^[^\w؀-ۿ]+/,''),d:a.date}));
     return out.sort((a,b)=>b.d.localeCompare(a.d)).slice(0,4); },
+  famAwards(s){ const out=[];
+    (s.rewards||[]).forEach(r=>{ if(r.base||!r.date) return; if(r.type==='greenbook') out.push({k:'gb',t:'Finished the Green Book',d:r.date}); });
+    const P=(s.poem&&s.poem.b)||{}; POEM_PARTS.forEach(p=>{ let ok=true, last=null; for(let n=p.a;n<=p.b;n++){ if(!PT.isMem(s,n)){ ok=false; break; } const b=P[n]; if(b&&(!last||b.date>=last.date)) last=b; } if(ok&&last&&last.date&&!last.bulk) out.push({k:'part',t:'Finished Part '+p.n+' of the Tawḥīd poem — '+p.en,d:last.date}); });
+    if(PT.sum(s).memN===47&&!PT.errN(s)){ let dt=''; for(let n=1;n<=47;n++){ const b=P[n]; if(b&&b.date>dt) dt=b.date; } if(dt) out.push({k:'poem',t:'Memorized the whole Tawḥīd poem',d:dt}); }
+    (DB.data.achievements||[]).filter(a=>a.sid===s.id&&a.date&&a.text).forEach(a=>out.push({k:a.type==='sotm'?'sotm':(/^Promoted/.test(a.text)?'promo':'ach'),t:String(a.text).replace(/^[^\w؀-ۿ]+/,''),d:a.date}));
+    return out.sort((a,b)=>b.d.localeCompare(a.d)).slice(0,40); },
   async famKid(s,wks){ const cur=PT.famWeekFor(s,wks[0]); delete cur.rec; const hist=wks.slice(1).map(w=>PT.famWeekFor(s,w)).filter(x=>x.rec).slice(0,6).map(x=>{ delete x.rec; return x; });
     const ps=PTX.pos(s); let streak=0; try{ const D=new Date(wks[0].sat+'T12:00'); streak=ptStats(s.id,ptMonthKeys(D.getFullYear(),PT_MONTHS[D.getMonth()])).streak||0; }catch(e){}
     const q={label:ps.label,sub:ps.sub||'',pct:Math.round(ps.pct||0),txt:ps.pctTxt||'',kind:ps.kind,streak,juz:s.level==='Level 3'?(function(){ try{ return furthestJuzDone(s); }catch(e){ return 0; } })():null,hw:null};
     if(s.hw){ try{ q.hw={t:HW.label(s.hw),given:s.hw.given||'',tries:s.hw.tries||0}; }catch(e){} }
     if(q.juz!=null){ try{ const pid=HIFZ_PATHS[(s.hifz||{}).path]?s.hifz.path:'standard', seq=pid==='standard'?[...Array(30)].map((_,i)=>30-i):[...Array(30)].map((_,i)=>i+1); q.js=seq.map(N=>isJuzComplete(s,N)?'1':'0').join(''); q.jn=(q.js.match(/1/g)||[]).length; q.ord=pid==='standard'?'d':'a'; }catch(e){} }
-    const pm=/\/files\/students\/(student_\d+\.(?:jpe?g|webp|png))$/i.exec(String(s.photo||'')); const o={nm:ptFirst(s),lv:s.level,ls:LEVEL_SUB[s.level]||'',ph:pm?'':await PT.famThumb(s),pf:pm?pm[1]:'',wk:cur,hist,q,ms:PT.famMiles(s)};
+    const pm=/\/files\/students\/(student_\d+\.(?:jpe?g|webp|png))$/i.exec(String(s.photo||'')); const o={nm:ptFirst(s),lv:s.level,ls:LEVEL_SUB[s.level]||'',ph:pm?'':await PT.famThumb(s),pf:pm?pm[1]:'',wk:cur,hist,q,ms:PT.famMiles(s),aw:PT.famAwards(s)};
     if(s.level==='Level 3'||PT.sum(s).memN>0) o.poem=PT.famPoem(s); if(gbIsEnrolled(s)) o.gb=PT.famGb(s); return o; },
   async famSnap(x){ const f=PT.famFor(x), wks=PT.famWeeks(7), W=DB.data.settings.wkCardEdits, E=(W&&W.sat===wks[0].sat&&W.fams&&W.fams[f.label])||{}; const kids=[]; for(const s of f.members) kids.push(await PT.famKid(s,wks));
-    let nx=''; try{ let nc=nextClassDate(); if(nc<=wks[0].sun&&(nc<today()||new Date().getHours()>=14)){ nc=RP.addDays(wks[0].sun,1); for(let i=0;i<60;i++){ const w=parseLocalDate(nc).getDay(); if((w===6||w===0)&&!closureFor(nc)) break; nc=RP.addDays(nc,1); } } nx=ptDayShort(nc); }catch(e){}
-    return {v:2,range:PT.famRange(wks[0],true),next:E['nx.next']!=null?E['nx.next']:nx,note:E['nx.note']!=null?E['nx.note']:'',kids,pt:POEM_PARTS.map(p=>({n:p.n,en:p.en,a:p.a,b:p.b,c:p.c})),at:Date.now()}; },
+    let nx='', ndIso=''; try{ let nc=nextClassDate(); if(nc<=wks[0].sun&&(nc<today()||new Date().getHours()>=14)){ nc=RP.addDays(wks[0].sun,1); for(let i=0;i<60;i++){ const w=parseLocalDate(nc).getDay(); if((w===6||w===0)&&!closureFor(nc)) break; nc=RP.addDays(nc,1); } } nx=ptDayShort(nc); ndIso=nc; }catch(e){}
+    return {v:2,range:PT.famRange(wks[0],true),next:E['nx.next']!=null?E['nx.next']:nx,nd:E['nx.next']!=null?'':ndIso,note:E['nx.note']!=null?E['nx.note']:'',kids,pt:POEM_PARTS.map(p=>({n:p.n,en:p.en,a:p.a,b:p.b,c:p.c})),at:Date.now()}; },
   famHash(d){ const s=JSON.stringify(Object.assign({},d,{at:0})); let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return String(h)+':'+s.length; },
   /* ---- publish ---- */
   async famPublish(list,quiet,force){ const c=PT.famCfg(); if(!c.url||!c.key){ if(!quiet) PT.famSetup(); return false; }
