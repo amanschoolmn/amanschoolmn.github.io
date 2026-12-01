@@ -45,6 +45,7 @@ body{background:var(--paper);color:var(--ink);font:19px/1.45 var(--f-body);min-h
 .hrow .cap h1{font-size:clamp(22px,6vw,28px)}
 .hrow .cap p{font-size:17px}
 .mast.compact .hrow{display:none}
+@media(min-width:600px){.hgrid{display:flex;align-items:center;justify-content:space-between;gap:20px}.hgrid .hrow{margin-top:16px;flex-direction:row-reverse;flex:0 1 auto;min-width:0;gap:20px}.hgrid .hrow .cap{text-align:right}.hgrid .hrow .noor{width:116px}}
 .fbadge{display:block;width:84px;height:84px;border-radius:50%;object-fit:cover;margin:16px auto 0;box-shadow:0 0 36px rgba(248,192,32,.38);background:var(--green)}
 .fam-h{text-align:center}.fam-h h1{margin-top:10px;font:700 30px/1.15 var(--f-head);color:#fff}.fam-h p{font-size:19px;color:#d3e0d7;margin-top:2px}
 .pill .fi{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:2px solid currentColor}.pill .fi svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -608,12 +609,12 @@ function renderHero(d){
     var fp=el('button','pill'); fp.type='button'; fp.setAttribute('aria-pressed',String(fam)); var fi=el('span','fi'); fi.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M15 15c3 0 6 1.5 6 4"/></svg>'; fp.appendChild(fi); fp.appendChild(document.createTextNode('Family')); fp.onclick=function(){ openKid(-1); }; ps.appendChild(fp);
     kids.forEach(function(x,i){ var b=el('button','pill'); b.type='button'; b.setAttribute('aria-pressed',String(!fam&&i===curKid)); b.appendChild(avatar(x)); b.appendChild(document.createTextNode(x.nm)); b.onclick=function(){ openKid(i); }; ps.appendChild(b); }); hero.appendChild(ps); }
   if(fam){ var fh=el('div','fam-h'); var bi=badgeImg(); bi.className='fbadge'; fh.appendChild(bi); fh.appendChild(el('h1',null,'Assalamu alaykum')); fh.appendChild(el('p',null,'Here is your family’s weekend at a glance.')); hero.appendChild(fh); return; }
-  var who=el('div','who'); who.appendChild(avatar(k)); var wt=el('div'); wt.appendChild(el('h1',null,k.nm)); if(k.lv) wt.appendChild(el('span','lv',k.lv)); who.appendChild(wt); hero.appendChild(who);
+  var who=el('div','who'); who.appendChild(avatar(k)); var wt=el('div'); wt.appendChild(el('h1',null,k.nm)); if(k.lv) wt.appendChild(el('span','lv',k.lv)); who.appendChild(wt); var hg=el('div','hgrid'); hg.appendChild(who); hero.appendChild(hg);
   if(curTab!=='home') hero.appendChild(el('div','ttl',TITLES[curTab]||''));
   var q=k.q||{}, cap=el('div','cap'); var big,sub;
   var jd=juzDone(k); if(jd!=null&&jd>0){ big=jd+' juzʼ lit'; sub=(q.label||'')+(q.sub?' · '+q.sub:''); } else { big=q.label||k.nm; sub=q.txt||''; }
   cap.appendChild(el('h1',null,big)); if(sub) cap.appendChild(el('p',null,sub));
-  var row=el('div','hrow'); row.appendChild(noor(k)); row.appendChild(cap); hero.appendChild(row);
+  var row=el('div','hrow'); row.appendChild(noor(k)); row.appendChild(cap); if(window.matchMedia&&matchMedia('(min-width:600px)').matches) hg.appendChild(row); else hero.appendChild(row);
 }
 function renderTabs(){
   clear(tabin); TABS.forEach(function(t){ var b=el('button'); b.type='button'; if(t[0]===curTab) b.setAttribute('aria-current','page'); var s=el('span'); var svg=document.createElementNS(NS,'svg'); svg.setAttribute('viewBox','0 0 24 24'); svg.setAttribute('aria-hidden','true'); svg.innerHTML=t[2]; s.appendChild(svg); b.appendChild(s); b.appendChild(document.createTextNode(t[1]));
