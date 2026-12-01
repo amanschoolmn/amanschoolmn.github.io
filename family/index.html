@@ -134,6 +134,7 @@ button.b:disabled{opacity:.45;cursor:default}
 .story.good{background:#eaf5ee;border-color:var(--ok)} .story.bad{background:#fbe9e5;border-color:var(--bad)} .story.info{background:#e9f0f8;border-color:#4a7aa8} .story.none{background:#f3efe4;border-color:#c9bfa4}
 .story .hl{font:700 20px var(--f-body)} .story .tx{margin-top:2px} .story .home{margin-top:8px;padding-top:8px;border-top:1px dashed rgba(0,0,0,.18);font-weight:600}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.tiles.t2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 8px;text-align:center}
 .tile b{display:block;font:700 28px/1.1 var(--f-head);color:var(--green)}
 .tile span{font-size:14px;line-height:1.2;color:var(--ink2);display:block;margin-top:2px}
@@ -279,9 +280,9 @@ var ATT={P:['Present','ok'],L:['Late','late'],A:['Absent','bad'],E:['Excused','i
 function chip(map,code){ var m=map[code]; if(!m) return document.createTextNode(''); return el('span','ch '+m[1],m[0]); }
 function allWeeks(k){ return [k.wk||{}].concat(k.hist||[]); }
 function stats(k){
-  var cur=(k.wk&&k.wk.days)||[], cd=0, ca=0, tot=0, att=0, qp=0, qn=0;
-  allWeeks(k).forEach(function(w,wi){ (w.days||[]).forEach(function(d){ if(d.c||!d.a) return; tot++; var ok=(d.a==='P'||d.a==='L'); if(ok) att++; if(wi===0){ cd++; if(ok) ca++; } if(d.q==='PASS'||d.q==='FAIL'){ qn++; if(d.q==='PASS') qp++; } }); });
-  return {cd:cd,ca:ca,tot:tot,att:att,pct:tot?Math.round(att*100/tot):null,qp:qp,qn:qn,weeks:allWeeks(k).length};
+  var cur=(k.wk&&k.wk.days)||[], cd=0, ca=0, tot=0, att=0, qp=0, qn=0, hd=0, hn=0, wd=0, wn=0;
+  allWeeks(k).forEach(function(w,wi){ (w.days||[]).forEach(function(d){ if(d.c||!d.a) return; tot++; var ok=(d.a==='P'||d.a==='L'); if(ok) att++; if(wi===0){ cd++; if(ok) ca++; } if(d.q==='PASS'||d.q==='FAIL'){ qn++; if(d.q==='PASS') qp++; } if(d.h==='DONE'||d.h==='INC'){ hn++; if(d.h==='DONE') hd++; } if(d.w==='DONE'||d.w==='INC'){ wn++; if(d.w==='DONE') wd++; } }); });
+  return {hd:hd,hn:hn,wd:wd,wn:wn,cd:cd,ca:ca,tot:tot,att:att,pct:tot?Math.round(att*100/tot):null,qp:qp,qn:qn,weeks:allWeeks(k).length};
 }
 /* One state per ray, in the student's own path order: the exact juz when the school app sends them (q.js), else a percentage. */
 function rays(k){ var q=k.q||{}, out=[], i;
@@ -418,6 +419,7 @@ function panelHome(k,d){
   function tile(b,s){ var t=el('div','tile'); t.appendChild(el('b',null,b)); t.appendChild(el('span',null,s)); tl.appendChild(t); }
   tile(st.cd?st.ca+'/'+st.cd:'–','days present this weekend'); tile(st.pct!=null?st.pct+'%':'–','attendance, last '+st.weeks+(st.weeks===1?' weekend':' weekends')); tile(st.qn?st.qp+'/'+st.qn:'–','Qur’an passes recently');
   p.appendChild(tl);
+  if(st.hn||st.wn){ var t2=el('div','tiles t2'); [[st.hn,st.hd,'Homework done'],[st.wn,st.wd,'Class work done']].forEach(function(x){ var t=el('div','tile'); t.appendChild(el('b',null,x[0]?x[1]+'/'+x[0]:'–')); t.appendChild(el('span',null,x[2]+', last '+st.weeks+(st.weeks===1?' weekend':' weekends'))); t2.appendChild(t); }); p.appendChild(t2); }
   var wc=card(k.nm+(/s$/i.test(k.nm)?'ʼ':'ʼs')+' weekend','wk'); wc.appendChild(weekTable(k.wk||{})); p.appendChild(wc);
   if(d.next) p.appendChild(nextBox(d));
   var bt=el('div','btns');
@@ -519,14 +521,14 @@ function ymd(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'
 function weekInfo(){ var t=new Date(); t.setHours(12,0,0,0); var s=new Date(t); s.setDate(t.getDate()-t.getDay()); var days=[]; for(var i=0;i<7;i++){ var x=new Date(s); x.setDate(s.getDate()+i); days.push(x); } return {key:ymd(s),days:days,today:t.getDay()}; }
 function pracGet(k){ var wi=weekInfo(), o=null; try{ o=JSON.parse(lsGet('aman_fam_prac_'+k.nm)||'null'); }catch(e){} if(!o||o.w!==wi.key) o={w:wi.key,d:{}}; return o; }
 function pracSet(k,o){ lsSet('aman_fam_prac_'+k.nm,JSON.stringify(o)); }
-var DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], DNL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+var DAYS3=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], DNL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 function pracStreak(wi,o){ var n=0; for(var i=wi.today;i>=0;i--){ if(o.d[i]) n++; else if(i===wi.today) continue; else break; } return n; }
 function practiceCard(k){
   var c=card('This week at home'), wi=weekInfo(), o=pracGet(k), q=k.q||{};
   var goal=el('p','pgoal'); goal.appendChild(document.createTextNode('Goal: ')); goal.appendChild(el('b',null,'at least 30 minutes of practice a day.')); c.appendChild(goal);
   if(q.hw&&q.hw.t) c.appendChild(el('p','possub','Homework: '+q.hw.t));
   var g=el('div','dys'); var cnt=0;
-  for(var i=0;i<7;i++){ (function(i){ var done=!!o.d[i], fut=i>wi.today, b=el('button','dyb'); b.type='button'; if(done) cnt++; b.appendChild(el('small',null,DN[i])); var cc=el('span','dyc'+(done?' ok':'')+(!done&&i===wi.today?' today':'')+(fut?' fut':''),done?'✓':(i===wi.today?'Tap':'')); b.appendChild(cc); b.disabled=fut; b.setAttribute('aria-label',DNL[i]+(done?', confirmed':fut?', not yet':', not confirmed. Tap to confirm.'));
+  for(var i=0;i<7;i++){ (function(i){ var done=!!o.d[i], fut=i>wi.today, b=el('button','dyb'); b.type='button'; if(done) cnt++; b.appendChild(el('small',null,DAYS3[i])); var cc=el('span','dyc'+(done?' ok':'')+(!done&&i===wi.today?' today':'')+(fut?' fut':''),done?'✓':(i===wi.today?'Tap':'')); b.appendChild(cc); b.disabled=fut; b.setAttribute('aria-label',DNL[i]+(done?', confirmed':fut?', not yet':', not confirmed. Tap to confirm.'));
     b.onclick=function(){ if(done){ askAuth('Remove this tick for '+DNL[i]+'?','Enter your passcode to remove it.',function(){ var o2=pracGet(k); delete o2.d[i]; pracSet(k,o2); show(); }); }
       else askAuth('Confirm '+k.nm+' practiced on '+DNL[i],'At least 30 minutes. Enter your passcode to confirm.',function(sig){ var o2=pracGet(k); o2.d[i]={t:new Date().toISOString(),s:sig||null}; pracSet(k,o2); show(); toast('Confirmed. Mā shāʼ Allāh.'); }); };
     g.appendChild(b); })(i); }
@@ -551,7 +553,7 @@ function savePractice(k){ toast('Making your picture…'); var wi=weekInfo(), o=
   var sigs=[], cnt=0, ready=0; for(var i=0;i<7;i++) if(o.d[i]){ cnt++; }
   var pend=0; function finish(){ var cy=560, r=56, gap=(W-160)/7;
     for(var i=0;i<7;i++){ var cx=80+gap*i+gap/2, on=!!o.d[i]; x.beginPath(); x.arc(cx,cy,r,0,Math.PI*2); if(on){ x.fillStyle=t.g3; x.fill(); x.fillStyle=t.m3; x.font='700 60px "Crimson Pro",Amiri,Georgia,serif'; x.textBaseline='middle'; x.fillText('✓',cx,cy+3); x.textBaseline='alphabetic'; } else { x.lineWidth=4; x.strokeStyle='rgba(255,255,255,.3)'; x.stroke(); }
-      x.fillStyle='#d3e0d7'; x.font='500 28px "DM Mono",Amiri,monospace'; x.fillText(DN[i].toUpperCase(),cx,cy-r-22);
+      x.fillStyle='#d3e0d7'; x.font='500 28px "DM Mono",Amiri,monospace'; x.fillText(DAYS3[i].toUpperCase(),cx,cy-r-22);
       if(on&&sigs[i]){ x.fillStyle='#fff'; x.fillRect(cx-gap/2+6,cy+r+22,gap-12,70); x.drawImage(sigs[i],cx-gap/2+10,cy+r+26,gap-20,62); } }
     var y=cy+(sigs.some(Boolean)?250:190); x.fillStyle='#fff'; x.font='700 120px "Playfair Display",Amiri,Georgia,serif'; x.fillText(cnt+' of 7',W/2,y); x.fillStyle=t.g3; x.font='600 44px "Crimson Pro",Amiri,Georgia,serif'; x.fillText('days practiced',W/2,y+60); y+=150;
     x.fillStyle='#f6efe0'; x.font='400 40px "Crimson Pro",Amiri,Georgia,serif'; wrap(x,'I confirm that '+k.nm+' practiced at least 30 minutes on each day marked ✓.',880).forEach(function(l){ x.fillText(l,W/2,y); y+=54; });
