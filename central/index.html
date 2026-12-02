@@ -4609,7 +4609,7 @@ const Registry = {
 const HUBS={
   hifz:{name:'Classroom',ico:'📖',tabs:[['today','🎯 Today','#/today'],['hearing','⏱ Hearing plan','#/hearing'],['peers','🤝 Peer pairs','#/peers'],['family','✉️ Families','#/family'],['absences','📨 Absences','#/absences'],['goals','📈 Goals & alerts','#/goals'],['progress','📊 Class week','#/students/progress'],['log','📝 Memorization log','#/memlog'],['revplan','🔁 Revision plans','#/revplan'],['hear','🎧 Hearing queue','#/revplan/hear'],['how','ℹ️ How it works','#/revplan/how']],
     extra:'<button class="btn btn-p btn-sm" data-go="#/posupdate">⚡ Quick update</button><button class="btn btn-p btn-sm" data-vlog="1">🎙 Voice log</button><button class="btn btn-o btn-sm" data-qjourney="all">🗺 Qur’an journey</button>'},
-  islamic:{name:'Islamic Studies',ico:'🕌',tabs:[['gradebook','📗 Gradebook','#/students/gradebook'],['poem','📜 Tawḥīd Poem','#/poem']],
+  islamic:{name:'Islamic Studies',ico:'🕌',tabs:[['poem','📜 Tawḥīd Poem','#/poem'],['gradebook','📗 Gradebook','#/students/gradebook']],
     extra:'<button class="btn btn-ghost btn-sm" data-go="#/teacher/lessons">Lesson plans ↗</button><button class="btn btn-ghost btn-sm" data-go="#/teacher/curriculum">Curriculum ↗</button>'}
 };
 HUBS.adm={name:'Admissions',ico:'📥',tabs:[['aman','🏫 AMAN','#/admissions'],['amaanah','🌙 Amaanah','#/amaanah-admissions']],extra:''};
@@ -4734,7 +4734,7 @@ const Layout = {
     let html='';
     const B=navBadges(), nb=n=>n>0?`<span class="nb">${n>99?'99+':n}</span>`:'';
     const wk=[0,6].includes(new Date().getDay());
-    const cd=`<div class="grp">⚡ Class day</div>`+[['classmode','Class Mode','check',B.att?'•':''],['students/progress','Progress tracker','trend',''],['students/cleaning','Cleaning & Trips','broom',0]].map(([h,t,ic,b])=>`<a href="#/${h}" data-mod="${h}" class="sc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${NAV_ICONS[ic]}</svg>${t}${b?(b==='•'?'<span class="nb nd" title="Attendance not taken yet today"></span>':nb(b)):''}</a>`).join('');
+    const cd=`<div class="grp">⚡ Class day</div>`+[['classmode','Class Mode','check',B.att?'•':''],['posupdate','Quick update','spark',''],['students/progress','Progress tracker','trend',''],['students/cleaning','Cleaning & Trips','broom',0]].map(([h,t,ic,b])=>`<a href="#/${h}" data-mod="${h}" class="sc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${NAV_ICONS[ic]}</svg>${t}${b?(b==='•'?'<span class="nb nd" title="Attendance not taken yet today"></span>':nb(b)):''}</a>`).join('');
     if(wk) html+=cd;
     gnames.forEach(g=>{
       const mods=groups[g].filter(m=>m.id!=='library').slice().sort((a,b)=>Layout.rank(u.order,a.id)-Layout.rank(u.order,b.id));
@@ -14175,7 +14175,7 @@ const PQ={ q:'', f:'all', bar:null,
       <div style="font:600 12px inherit;color:var(--ink3);letter-spacing:.06em;margin:10px 2px 0">LONGEST SINCE LAST UPDATE FIRST · CHANGES SAVE AUTOMATICALLY</div><div class="pq-list" id="pqList"></div>`;
     $('#pqQ',v).oninput=e=>{ PQ.q=e.target.value; PQ.paint(); }; $$('[data-pqf]',v).forEach(b=>b.onclick=()=>{ PQ.f=b.dataset.pqf; PQ.paint(); }); PQ.paint(); }
 };
-Registry.register({ id:'posupdate', name:'Quick update', icon:'spark', group:'Workspaces', render(v){ PQ.render(v); }});
+Registry.register({ id:'posupdate', name:'Quick update', icon:'spark', group:null, render(v){ PQ.render(v); }});
 Registry.register({ id:'hifz', name:'Qur’an Ḥifẓ', icon:'quran', group:'Workspaces', render(v){ Router.go('#/today'); }});
 Registry.register({ id:'revplan', name:'Revision Planner', icon:'spark', group:null, nav:'hifz', render(v,param){ RP.render(hubShell(v,'hifz',param==='hear'?'hear':param==='how'?'how':'revplan'),param); }});
 
@@ -14889,7 +14889,7 @@ const PT = {
   certificate(s){ PT.certModal(s); }
 };
 setTimeout(()=>{ try{ PT.famSchedule(); }catch(e){} },5000);
-Registry.register({ id:'islamic', name:'Islamic Studies', icon:'moon', group:'Workspaces', render(v){ Router.go('#/students/gradebook'); }});
+Registry.register({ id:'islamic', name:'Islamic Studies', icon:'moon', group:'Workspaces', render(v){ Router.go('#/poem'); }});
 Registry.register({ id:'poem', name:'Tawḥīd Poem', icon:'book', group:null, nav:'islamic', render(v,param){ PT.render(hubShell(v,'islamic','poem'),param); }});
 
 Registry.register({ id:'admin', name:'Admin & Tuition', icon:'bank', group:'Workspaces',
