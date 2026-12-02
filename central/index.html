@@ -1355,7 +1355,7 @@ a,button,input,select,textarea,[data-go],label{touch-action:manipulation;-webkit
       <h1>AMAN Central<span class="ar">المدرسة النورية</span></h1>
     </div>
     <nav class="nav" id="nav"></nav>
-    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 117<span id="foot-count" hidden>0</span></div>
+    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 118<span id="foot-count" hidden>0</span></div>
   </aside>
   <nav id="tabbar" aria-label="Quick navigation"><a href="#/dashboard" data-tb="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>Home</a><a href="#/students" data-tb="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.5-6 7-6s6.2 2 7 6"/></svg>Students</a><a href="#" data-tb="classmode" id="tbClass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></svg>Class Mode</a><a href="#/teacher" data-tb="teacher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 4.5 5 5L8 21H3v-5Z"/></svg>Teach</a><a href="#" data-tb="more" id="tbMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</a></nav>
 
@@ -4608,7 +4608,7 @@ const Registry = {
    #/students/gradebook) still work — they now draw inside a shared tab bar. */
 const HUBS={
   hifz:{name:'Classroom',ico:'📖',tabs:[['today','🎯 Today','#/today'],['hearing','⏱ Hearing plan','#/hearing'],['peers','🤝 Peer pairs','#/peers'],['family','✉️ Families','#/family'],['absences','📨 Absences','#/absences'],['goals','📈 Goals & alerts','#/goals'],['progress','📊 Class week','#/students/progress'],['log','📝 Memorization log','#/memlog'],['revplan','🔁 Revision plans','#/revplan'],['hear','🎧 Hearing queue','#/revplan/hear'],['how','ℹ️ How it works','#/revplan/how']],
-    extra:'<button class="btn btn-p btn-sm" data-vlog="1">🎙 Voice log</button><button class="btn btn-o btn-sm" data-qjourney="all">🗺 Qur’an journey</button>'},
+    extra:'<button class="btn btn-p btn-sm" data-go="#/posupdate">⚡ Quick update</button><button class="btn btn-p btn-sm" data-vlog="1">🎙 Voice log</button><button class="btn btn-o btn-sm" data-qjourney="all">🗺 Qur’an journey</button>'},
   islamic:{name:'Islamic Studies',ico:'🕌',tabs:[['gradebook','📗 Gradebook','#/students/gradebook'],['poem','📜 Tawḥīd Poem','#/poem']],
     extra:'<button class="btn btn-ghost btn-sm" data-go="#/teacher/lessons">Lesson plans ↗</button><button class="btn btn-ghost btn-sm" data-go="#/teacher/curriculum">Curriculum ↗</button>'}
 };
@@ -7557,6 +7557,40 @@ function updateHifzPosition(s, {cur, curPage, curAyah}={}){
   if(todayEntry) todayEntry.pages = pages; else s.hifzLog.push({date:today(), pages});
   checkHifzGoal(s);
 }
+/* ================= POS — the ONE master write path for "where is this student" =================
+   Level 3: sūrah / āyah / page (through updateHifzPosition, which also keeps the
+   pace log + Class Treat goals in step). Level 1 / 2: exact Green Book / Muṣḥaf page
+   (upserts today's log entry). Every editor in the app — Quick update, Journey-map
+   quick panel, student profile, Class Mode / Today — calls POS.set(), so the position,
+   its log line, goals, the journey map, and the family snapshot cannot disagree.
+   DB.save() schedules the family-page auto-publish (45 s debounce). */
+const POS = {
+  lvl(s){ return s.level==='Level 1'?1:s.level==='Level 2'?2:3; },
+  total(s){ const L=POS.lvl(s); return L===1?GB_TOTAL:L===2?MUSHAF_TOTAL:604; },
+  logOf(s){ const L=POS.lvl(s); return (L===1?s.gbLog:L===2?s.musLog:s.hifzLog)||[]; },
+  lastDate(s){ return POS.logOf(s).reduce((m,x)=>x.date>m?x.date:m,'')||null; },
+  daysSince(s){ const d=POS.lastDate(s); return d?Math.max(0,Math.round((new Date(today()+'T12:00')-new Date(d+'T12:00'))/864e5)):null; },
+  snap(s){ return JSON.stringify([s.hifz===undefined?null:s.hifz,s.hifzLog||[],s.hifzGoal||null,s.hifzGoalHistory||[],s.gb===undefined?null:s.gb,s.gbLog||[],s.mus===undefined?null:s.mus,s.musLog||[]]); },
+  restore(s,j){ const [h,hl,g,gh,gb,gl,m,ml]=JSON.parse(j); if(h==null) delete s.hifz; else s.hifz=h; s.hifzLog=hl; s.hifzGoal=g; s.hifzGoalHistory=gh; if(gb==null) delete s.gb; else s.gb=gb; s.gbLog=gl; if(m==null) delete s.mus; else s.mus=m; s.musLog=ml; DB.log(s.name+' — position change undone'); DB.save(); },
+  set(s,o,opt){ o=o||{}; opt=opt||{}; const L=POS.lvl(s); let msg;
+    if(L===3){ const h0=hifzStats(s);
+      if(o.cur!=null && o.cur!==h0.cur) updateHifzPosition(s,{cur:o.cur});
+      if(o.ayah!==undefined) updateHifzPosition(s,{curAyah:o.ayah});
+      else if(o.page!==undefined) updateHifzPosition(s,{curPage:o.page});
+      else if(o.cur!=null && o.cur===h0.cur && o.force) updateHifzPosition(s,{curPage:null});
+      const st=hifzStats(s), pg=s.hifz&&s.hifz.curPage;
+      msg='Qurʼān position — '+QS[st.cur].name+(st.exactAyah?' āyah '+st.ayah:'')+(pg?' p.'+pg:''); }
+    else { const T=POS.total(s), k=L===1?'gb':'mus', lk=L===1?'gbLog':'musLog';
+      const g=s[k]=s[k]||(L===1?{page:0,fluency:''}:{page:0,fluency:'',acc:''}), log=s[lk]=s[lk]||[];
+      if(o.page!=null) g.page=Math.max(0,Math.min(T,Math.round(+o.page||0)));
+      if(o.fluency!==undefined) g.fluency=o.fluency; if(L===2&&o.acc!==undefined) g.acc=o.acc;
+      const e=opt.append?null:log.find(x=>x.date===today());
+      if(e){ e.page=g.page; e.fluency=g.fluency||''; if(L===2) e.acc=g.acc||''; if(o.note) e.note=o.note; }
+      else { const r={date:today(),page:g.page,fluency:g.fluency||'',note:o.note||''}; if(L===2) r.acc=g.acc||''; log.push(r); }
+      msg=(L===1?'Green Book':'Muṣḥaf reading')+' — p.'+g.page+(o.fluency?' · '+o.fluency:''); }
+    DB.log(s.name+' — '+msg+(opt.src?' ('+opt.src+')':'')); DB.save(); try{ Rewards.check(); }catch(e){}
+    return msg; }
+};
 // Scans every active Level 3 student for a goal that's just been resolved
 // — called from the Dashboard so a goal met between visits to that
 // student's own profile still surfaces the class-treat alert right away.
@@ -8301,10 +8335,7 @@ const QJ = {
           <div class="no-print" style="display:flex;gap:6px;align-items:center;margin-top:8px"><label for="qj-pg" style="font-size:11.5px;color:var(--ink3)">New page</label><input id="qj-pg" type="number" min="0" max="${T}" value="${x.page}" style="width:76px"><button class="btn btn-p btn-sm" id="qj-save">Save</button></div></div>
         <button class="btn btn-o btn-sm" id="qj-open">Open profile →</button></div>`;
       $('#qj-open',panel).onclick=()=>{ QJ.close(); Router.go('#/students/'+s.id); };
-      $('#qj-save',panel).onclick=()=>{ const pg=Math.max(0,Math.min(T,+$('#qj-pg',panel).value||0));
-        if(L1){ const g=s.gb=s.gb||{page:0,fluency:''}; const lg=s.gbLog=s.gbLog||[]; g.page=pg; lg.push({date:today(), page:pg, fluency:g.fluency||'', note:''}); DB.log('Green Book update — '+s.name+' p.'+pg); }
-        else { const g=s.mus=s.mus||{page:0,fluency:'',acc:''}; const lg=s.musLog=s.musLog||[]; g.page=pg; lg.push({date:today(), page:pg, fluency:g.fluency||'', note:''}); DB.log('Muṣḥaf reading update — '+s.name+' p.'+pg); }
-        DB.save(); toast('Page '+pg+' saved'); done(); };
+      $('#qj-save',panel).onclick=()=>{ const pg=Math.max(0,Math.min(T,+$('#qj-pg',panel).value||0)); POS.set(s,{page:pg},{src:'Journey map'}); toast('Page '+pg+' saved'); done(); };
       return; }
     const c=x.rev.c, st=hifzStats(s), g=s.hifzGoal, dueJ=x.rev.list.filter(j=>j.k==='due').slice(0,6);
     panel.innerHTML=`<div class="qj-card">${avatar}
@@ -8320,11 +8351,7 @@ const QJ = {
     $('#qj-open',panel).onclick=()=>{ QJ.close(); Router.go('#/students/'+s.id); };
     const sur=$('#qj-sur',panel), hp=$('#qj-hp',panel);
     sur.onchange=()=>{ const n=+sur.value; hp.min=QS[n].p; hp.placeholder='p.'+QS[n].p; hp.value=''; };
-    $('#qj-save',panel).onclick=()=>{ const n=+sur.value, pv=hp.value.trim(); const before=hifzStats(s);
-      if(n!==before.cur) updateHifzPosition(s,{cur:n});
-      if(pv!=='') updateHifzPosition(s,{curPage:+pv}); else if(n===before.cur) updateHifzPosition(s,{curPage:null});
-      DB.log(s.name+' — Ḥifẓ position set to '+QS[s.hifz.cur].name+(s.hifz.curPage?' p.'+s.hifz.curPage:'')+' (Journey map)');
-      DB.save(); toast(s.name+' updated'); done(); };
+    $('#qj-save',panel).onclick=()=>{ const n=+sur.value, pv=hp.value.trim(); POS.set(s,{cur:n,page:pv===''?null:+pv},{src:'Journey map'}); toast(s.name+' updated'); done(); };
   }
 };
 document.addEventListener('click', e=>{
@@ -9680,9 +9707,7 @@ const Students = {
        ${log.length?`<div class="card" style="padding:6px 14px"><table class="tbl"><thead><tr><th>Date</th><th>Page</th><th>Fluency</th><th>Observation</th></tr></thead><tbody>${[...log].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8).map(x=>`<tr><td style="font-family:var(--f-mono);font-size:12px">${x.date}</td><td>${x.page}</td><td>${esc(x.fluency||'—')}</td><td style="font-family:var(--f-body)">${esc(x.note||'')}</td></tr>`).join('')}</tbody></table></div>`:''}`;
       $('#gbSave',el).onclick=()=>{
         const page=Math.max(0,Math.min(GB_TOTAL,+$('#gb-page',el).value||0));
-        g.page=page; g.fluency=$('#gb-flu',el).value==='—'?'':$('#gb-flu',el).value;
-        log.push({date:today(), page, fluency:g.fluency, note:$('#gb-note',el).value.trim()});
-        DB.log('Green Book update — '+s.name+' p.'+page); DB.save(); toast('Updated'); Router.render(); };
+        POS.set(s,{page, fluency:$('#gb-flu',el).value==='—'?'':$('#gb-flu',el).value, note:$('#gb-note',el).value.trim()},{append:true,src:'Profile'}); toast('Updated'); Router.render(); };
       const pb2=$('#promoteBtn2',el); if(pb2) pb2.onclick=()=>Students.promote(s,'Level 2');
       const pb3=$('#promoteBtn3',el); if(pb3) pb3.onclick=()=>Students.promote(s,'Level 3');
       const gbCert=$('#gbCertBtn',el); if(gbCert) gbCert.onclick=()=>printHTMLDocument(renderGreenBookCertificate({name:s.name}));
@@ -9711,9 +9736,7 @@ const Students = {
        ${log.length?`<div class="card" style="padding:6px 14px"><table class="tbl"><thead><tr><th>Date</th><th>Page</th><th>Fluency</th><th>Accuracy</th><th>Observation</th></tr></thead><tbody>${[...log].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8).map(x=>`<tr><td style="font-family:var(--f-mono);font-size:12px">${x.date}</td><td>${x.page}</td><td>${esc(x.fluency||'—')}</td><td>${esc(x.acc||'—')}</td><td style="font-family:var(--f-body)">${esc(x.note||'')}</td></tr>`).join('')}</tbody></table></div>`:''}`;
       $('#muSave',el).onclick=()=>{
         const page=Math.max(1,Math.min(604,+$('#mu-page',el).value||1));
-        m.page=page; m.fluency=$('#mu-flu',el).value==='—'?'':$('#mu-flu',el).value; m.acc=$('#mu-acc',el).value==='—'?'':$('#mu-acc',el).value;
-        log.push({date:today(), page, fluency:m.fluency, acc:m.acc, note:$('#mu-note',el).value.trim()});
-        DB.log('Muṣḥaf reading — '+s.name+' p.'+page); DB.save(); toast('Recorded'); Router.render(); };
+        POS.set(s,{page, fluency:$('#mu-flu',el).value==='—'?'':$('#mu-flu',el).value, acc:$('#mu-acc',el).value==='—'?'':$('#mu-acc',el).value, note:$('#mu-note',el).value.trim()},{append:true,src:'Profile'}); toast('Recorded'); Router.render(); };
       const pb=$('#promoteBtn',el); if(pb) pb.onclick=()=>Students.promote(s,'Level 3');
       return;
     }
@@ -9776,10 +9799,10 @@ const Students = {
     const snapshotHifz=()=>{ const pages=hifzStats(s).pages; const t=s.hifzLog.find(x=>x.date===today()); if(t) t.pages=pages; else s.hifzLog.push({date:today(), pages}); };
     const saveH=()=>{ snapshotHifz(); DB.save(); Router.render(); };
     $('#hz-path',el).onchange=e=>{ h.path=e.target.value; const ord=HIFZ_PATHS[h.path].order(); if(!ord.includes(h.cur)) h.cur=ord[0]; h.curPage=null; DB.log(s.name+' → '+HIFZ_PATHS[h.path].name); saveH(); };
-    $('#hz-sur',el).onchange=e=>{ updateHifzPosition(s,{cur:+e.target.value}); DB.save(); Router.render(); };
+    $('#hz-sur',el).onchange=e=>{ POS.set(s,{cur:+e.target.value},{src:'Profile'}); Router.render(); };
     const hifzCert=$('#hifzCertBtn',el); if(hifzCert) hifzCert.onclick=()=>printHTMLDocument(renderHifzCertificate({name:s.name}));
-    $('#hz-ayah',el).onchange=e=>{ updateHifzPosition(s,{curAyah:e.target.value===''?0:+e.target.value}); DB.save(); Router.render(); };
-    $('#hz-page',el).onchange=e=>{ updateHifzPosition(s,{curPage:+e.target.value||null}); DB.save(); Router.render(); };
+    $('#hz-ayah',el).onchange=e=>{ POS.set(s,{ayah:e.target.value===''?0:+e.target.value},{src:'Profile'}); Router.render(); };
+    $('#hz-page',el).onchange=e=>{ POS.set(s,{page:+e.target.value||null},{src:'Profile'}); Router.render(); };
     $('#hz-goal',el).onchange=e=>{ h.goalWeekly=+e.target.value||0; saveH(); };
     const hzGoalSet=$('#hzGoalSet',el); if(hzGoalSet) hzGoalSet.onclick=()=>{
       const juz=+$('#hzGoalJuz',el).value, deadline=$('#hzGoalDeadline',el).value;
@@ -13334,10 +13357,7 @@ const TD = {
   f:'need', lv:'all', gen:'all', attOpen:null, _v:null,
   isClass(){ const d=new Date().getDay(); return d===0||d===6; },
   cfgOf(s){ return CR.lvl(s)===1?{k:'gb',lk:'gbLog',T:GB_TOTAL,nm:'Green Book',pre:''}:{k:'mus',lk:'musLog',T:MUSHAF_TOTAL,nm:'Muṣḥaf',pre:'Muṣḥaf '}; },
-  setPos(s,pg,flu){ const c=TD.cfgOf(s), t=today(); const g=s[c.k]=s[c.k]||{page:0,fluency:''}, log=s[c.lk]=s[c.lk]||[];
-    if(pg!=null) g.page=Math.max(0,Math.min(c.T,Math.round(pg))); if(flu!=null) g.fluency=flu;
-    const e=log.find(x=>x.date===t); if(e){ e.page=g.page; e.fluency=g.fluency||''; } else log.push({date:t,page:g.page,fluency:g.fluency||'',note:''});
-    DB.log(c.nm+' update — '+s.name+' p.'+g.page+(flu?' · '+flu:'')); DB.save(); try{ Rewards.check(); }catch(e){} },
+  setPos(s,pg,flu){ POS.set(s,{page:pg!=null?pg:undefined,fluency:flu!=null?flu:undefined},{src:'Today'}); },
   rows(){ const t=today(), c14=RP.addDays(t,-14), c21=RP.addDays(t,-21);
     return CR.active().map(s=>{ const L=CR.lvl(s), a=CR.attSt(s), absent=(a==='A'||a==='E');
       if(L===3){ const ready=RP.ready(s), due=RP.due(s).slice(0,4), poem=[...Array(47)].map((_,i)=>i+1).filter(n=>PT.st(s,n).k==='due'), l=ML.last(s.id), p=RP.plan(s), silent=!l||l.date<c14, paused=!!RP.get(s).paused;
@@ -14068,6 +14088,94 @@ Registry.register({ id:'absences', name:'Absence notices', icon:'spark', group:n
 Registry.register({ id:'family', name:'Family updates', icon:'spark', group:null, nav:'hifz', render(v){ FU.render(hubShell(v,'hifz','family')); }});
 Registry.register({ id:'goals', name:'Goals & alerts', icon:'spark', group:null, nav:'hifz', render(v){ GA.render(hubShell(v,'hifz','goals')); }});
 
+/* ================= QUICK UPDATE — every student's Qurʼān / Green Book position in one list ================= */
+const PQ={ q:'', f:'all', bar:null,
+  style(){ if(document.getElementById('pq-style')) return; const st=document.createElement('style'); st.id='pq-style'; st.textContent=
+   '.pq-chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0 6px}.pq-chip{border:1px solid var(--line2);background:var(--surface);color:var(--ink);border-radius:99px;padding:8px 14px;font:600 13px inherit;cursor:pointer;min-height:40px}.pq-chip.on{background:var(--green,#1a4a35);color:#fff;border-color:transparent}.pq-chip.need{color:var(--bad)}.pq-chip.need.on{background:var(--bad);color:#fff}'
+  +'.pq-list{display:flex;flex-direction:column;gap:9px;margin-top:8px}.pq-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}.pq-row.flash{border-color:var(--ok);box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 25%,transparent)}'
+  +'.pq-who{display:flex;align-items:center;gap:10px;width:180px;min-width:150px;cursor:pointer}.pq-who b{display:block;font-size:16px;text-align:left}.pq-ctl{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;flex:1}.pq-f label{display:block;font:600 10.5px inherit;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin-bottom:3px}'
+  +'.pq-sel{height:44px;min-width:130px;max-width:140px;border:1.5px solid var(--line2);border-radius:12px;padding:0 10px;font:600 15px inherit;background:var(--surface);color:var(--ink)}.pq-step{display:flex;align-items:center;border:1.5px solid var(--line2);border-radius:12px;overflow:hidden;background:var(--surface);height:44px}.pq-step button{width:40px;height:44px;border:0;background:var(--surface2);font-size:20px;font-weight:700;color:var(--ink);cursor:pointer}.pq-step input{width:50px;height:44px;border:0;text-align:center;font:700 17px inherit;background:transparent;color:var(--ink)}.pq-step.pg input{width:72px}'
+  +'.pq-add{display:flex;gap:6px}.pq-add button{height:44px;padding:0 12px;border:1px solid var(--line2);border-radius:12px;background:var(--surface2);font:700 14px inherit;color:var(--ink);cursor:pointer}.pq-st{margin-left:auto;text-align:right;min-width:100px}'
+  +'.pq-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px}.pq-l{font:600 10.5px inherit;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin-bottom:6px}.pq-pv{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px}.pq-g3{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px}@media(max-width:600px){.pq-g3{grid-template-columns:1fr}}.pq-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:76px;z-index:900;background:#1a4a35;color:#fff;border-radius:14px;padding:12px 16px;display:flex;gap:18px;align-items:center;font:600 14px inherit;box-shadow:0 8px 28px rgba(0,0,0,.3);max-width:92vw}.pq-bar button{background:none;border:0;color:#e8c77c;font:700 14px inherit;cursor:pointer}'
+  +'@media(max-width:700px){.pq-who{width:100%}.pq-st{margin-left:0;text-align:left}}'; document.head.appendChild(st); },
+  rows(){ const d=DB.data; return d.students.filter(s=>s.active!==false&&['Level 1','Level 2','Level 3'].includes(s.level)).map(s=>({s,days:POS.daysSince(s)})); },
+  first(s){ return String(s.preferredName||'').trim()||String(s.name||'').trim().split(/\s+/)[0]||'—'; },
+  when(days){ return days==null?'no update yet':days===0?'Updated today ✓':days===1?'1 day ago':days+' days ago'; },
+  tagCls(days){ return days==null||days>=30?'tag-red':days>=14?'tag-gold':'tag-green'; },
+  levelTag(s){ const L=POS.lvl(s); return L===3?'<span class="tag tag-blue">Level 3 · Ḥifẓ</span>':L===2?'<span class="tag tag-blue">Level 2 · Muṣḥaf</span>':'<span class="tag tag-gold">Level 1 · Green Book</span>'; },
+  rowHTML(s){ const L=POS.lvl(s), days=POS.daysSince(s);
+    const who=`<div class="pq-who" data-pqopen="${s.id}" title="Edit position">${avatarHTML(s,'width:42px;height:42px;border-radius:50%;font-size:15px;flex-shrink:0')}<div style="min-width:0"><b dir="auto" title="${esc(s.name)}">${esc(PQ.first(s))}</b>${PQ.levelTag(s)}</div></div>`;
+    let ctl;
+    if(L===3){ const st=hifzStats(s), n=st.nAyah, pg=(s.hifz&&s.hifz.curPage)||'';
+      ctl=`<div class="pq-ctl"><div class="pq-f"><label>Sūrah</label><select class="pq-sel" data-k="cur">${st.order.map(x=>`<option value="${x}" ${x===st.cur?'selected':''}>${x}. ${esc(QS[x].name)}</option>`).join('')}</select></div>
+        <div class="pq-f"><label>Āyah (of ${n})</label><div class="pq-step"><button data-k="am" aria-label="Āyah minus one">−</button><input type="number" inputmode="numeric" min="0" max="${n}" data-k="ayah" value="${st.exactAyah?st.ayah:''}" placeholder="—"><button data-k="ap" aria-label="Āyah plus one">+</button></div></div>
+        <div class="pq-f"><label>Page</label><div class="pq-step pg"><input type="number" inputmode="numeric" min="${QS[st.cur].p}" max="604" data-k="page" value="${pg}" placeholder="${QS[st.cur].p}"></div></div></div>`; }
+    else { const T=POS.total(s), p=((L===1?s.gb:s.mus)||{}).page||0, adds=L===1?[1,2,5]:[1,5,10];
+      ctl=`<div class="pq-ctl"><div class="pq-f"><label>${L===1?'Green Book page':'Muṣḥaf page'} (of ${T})</label><div class="pq-step pg"><button data-k="pm" aria-label="Page minus one">−</button><input type="number" inputmode="numeric" min="0" max="${T}" data-k="pg" value="${p}"><button data-k="pp" aria-label="Page plus one">+</button></div></div>
+        <div class="pq-add">${adds.map(a=>`<button data-add="${a}">+${a}</button>`).join('')}</div></div>`; }
+    return `<div class="pq-row" data-sid="${s.id}">${who}${ctl}<div class="pq-st"><span class="tag ${PQ.tagCls(days)}">${PQ.when(days)}</span></div></div>`; },
+  show(msg,undo){ clearTimeout(PQ._bt); if(PQ.bar) PQ.bar.remove(); const b=document.createElement('div'); b.className='pq-bar'; b.innerHTML=`<span>✅ ${esc(msg)} — parents see it within about a minute</span><button>Undo</button>`; b.querySelector('button').onclick=()=>{ undo(); b.remove(); }; document.body.appendChild(b); PQ.bar=b; PQ._bt=setTimeout(()=>b.remove(),9000); },
+  commit(s,o,rowEl){ const ae=document.activeElement; if(ae&&rowEl.contains(ae)&&ae.blur) ae.blur(); if(!rowEl.isConnected) return; const before=POS.snap(s); const msg=POS.set(s,o,{src:'Quick update'});
+    const fresh=document.createElement('div'); fresh.innerHTML=PQ.rowHTML(s); const nr=fresh.firstChild; nr.classList.add('flash'); rowEl.replaceWith(nr); PQ.wire(nr); setTimeout(()=>nr.classList.remove('flash'),1500);
+    PQ.show((s.preferredName||s.name)+' · '+msg.replace(/^.*? — /,''),()=>{ POS.restore(s,before); PQ.paint(); }); },
+  wire(rowEl){ const s=DB.data.students.find(x=>x.id===rowEl.dataset.sid); if(!s) return; const L=POS.lvl(s); let T=null;
+    $('[data-pqopen]',rowEl).onclick=()=>PQ.open(s.id);
+    const inp=k=>$('[data-k="'+k+'"]',rowEl), later=(fn)=>{ clearTimeout(T); T=setTimeout(fn,700); };
+    if(L===3){
+      inp('cur').onchange=e=>PQ.commit(s,{cur:+e.target.value},rowEl);
+      const ay=inp('ayah'), n=SURAH_AYAHS[hifzStats(s).cur], go=()=>PQ.commit(s,{ayah:Math.max(0,Math.min(n,Math.round(+ay.value||0)))},rowEl);
+      ay.onchange=go; inp('am').onclick=()=>{ ay.value=Math.max(0,(+ay.value||0)-1); later(go); }; inp('ap').onclick=()=>{ ay.value=Math.min(n,(+ay.value||0)+1); later(go); };
+      inp('page').onchange=e=>PQ.commit(s,{page:e.target.value===''?null:+e.target.value},rowEl);
+    } else { const pg=inp('pg'), Tt=POS.total(s), go=()=>PQ.commit(s,{page:Math.max(0,Math.min(Tt,Math.round(+pg.value||0)))},rowEl), bump=a=>{ pg.value=Math.max(0,Math.min(Tt,(+pg.value||0)+a)); later(go); };
+      pg.onchange=go; inp('pm').onclick=()=>bump(-1); inp('pp').onclick=()=>bump(1); $$('[data-add]',rowEl).forEach(b=>b.onclick=()=>bump(+b.dataset.add)); } },
+  open(sid){ PQ.style(); const s=DB.data.students.find(x=>x.id===sid); if(!s) return; const L=POS.lvl(s), T=POS.total(s), nm=s.preferredName||s.name;
+    const st0=L===3?hifzStats(s):null; const dr=L===3?{cur:st0.cur,ayah:st0.exactAyah?st0.ayah:'',page:(s.hifz&&s.hifz.curPage)||''}:{page:((L===1?s.gb:s.mus)||{}).page||0};
+    const o=overlay(`<div class="modal pq-m" style="max-width:760px;width:96vw;max-height:94vh;overflow:auto"><div id="pqM"></div></div>`,true);
+    const prev=()=>{ if(L===3){ const c=JSON.parse(JSON.stringify(s)); c.hifzGoal=null; if(dr.cur!==hifzStats(c).cur) updateHifzPosition(c,{cur:dr.cur}); const a=dr.ayah===''?0:+dr.ayah; if(a>0) updateHifzPosition(c,{curAyah:a}); else if(dr.page!=='') updateHifzPosition(c,{curPage:+dr.page}); const p=PTX.pos(c); return {c,label:'Juzʼ '+hzCurJuz(c)+' · '+p.label,sub:p.sub,pct:p.pct}; }
+      const p=+dr.page||0; return {label:(L===1?'Green Book':'Muṣḥaf')+' p.'+p,sub:'of '+T,pct:p/T*100}; };
+    const pvHTML=()=>{ const p=prev(); return `<div class="lbl pq-l">What parents will see</div><div class="pq-pv"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-family:var(--f-display);font-size:19px">${esc(p.label)}</b><span style="font:600 11px var(--f-mono);color:var(--ink3)">${esc(p.sub)}</span></div><div class="bar" style="height:14px;margin-top:8px"><i style="width:${Math.min(100,p.pct)}%"></i></div><div style="font-size:12px;color:var(--ink3);margin-top:6px">${Math.round(p.pct)}% of the ${L===3?'Ḥifẓ path':L===1?'Green Book':'Muṣḥaf'}</div></div><div style="margin-top:8px;color:var(--ink3);font-size:12.5px">The family page updates automatically about 45 seconds after you save.</div>`; };
+    const log=[...POS.logOf(s)].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
+    const days=POS.daysSince(s), ord=PQ.order||[], ix=ord.indexOf(sid), nxt=ix>=0&&ix<ord.length-1?ord[ix+1]:null;
+    const paint=()=>{ let f;
+      if(L===3){ const st=hifzStats({hifz:{path:(s.hifz||{}).path,cur:dr.cur}}), n=SURAH_AYAHS[dr.cur], nx=st.order[st.idx+1], pg=prev().c.hifz.curPage||'';
+        f=`<div class="pq-g3"><div class="pq-f"><label>Sūrah (path order)</label><select class="pq-sel" id="pqS" style="height:52px;max-width:none;width:100%">${st.order.map(x=>`<option value="${x}" ${x===dr.cur?'selected':''}>${x}. ${esc(QS[x].name)}</option>`).join('')}</select></div>
+        <div class="pq-f"><label>Āyah memorized up to (of ${n})</label><div class="pq-step" style="height:52px"><button id="pqAm" style="height:52px">−</button><input id="pqA" type="number" inputmode="numeric" min="0" max="${n}" value="${dr.ayah}" placeholder="—" style="flex:1;width:100%;height:52px;font-size:22px"><button id="pqAp" style="height:52px">+</button></div></div>
+        <div class="pq-f"><label>Page</label><div class="pq-step pg" style="height:52px"><input id="pqP" type="number" inputmode="numeric" min="${QS[dr.cur].p}" max="604" value="${pg}" placeholder="${QS[dr.cur].p}" style="width:100%;height:52px;font-size:22px"></div></div></div>
+        <div style="margin-top:8px;color:var(--ink3);font-size:12.5px">Typing an āyah fills the page for you. Or type the page and leave āyah empty for an estimate.</div>`; f+=`<span id="pqNx" data-nx="${nx||''}" hidden></span>`; }
+      else { const adds=L===1?[1,2,5]:[1,5,10]; f=`<div class="pq-f"><label>${L===1?'Green Book page':'Muṣḥaf page'} (of ${T})</label><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><div class="pq-step pg" style="height:52px"><button id="pqPm" style="height:52px">−</button><input id="pqG" type="number" inputmode="numeric" min="0" max="${T}" value="${dr.page}" style="width:90px;height:52px;font-size:22px"><button id="pqPp" style="height:52px">+</button></div><div class="pq-add">${adds.map(a=>`<button data-a="${a}" style="height:52px">+${a}</button>`).join('')}</div></div></div>`; }
+      $('#pqM',o).innerHTML=`<div style="display:flex;gap:14px;align-items:center;margin-bottom:12px">${avatarHTML(s,'width:60px;height:60px;border-radius:50%;font-size:20px;flex-shrink:0')}<div style="flex:1;min-width:0"><div dir="auto" style="font-size:24px;font-weight:700;line-height:1.5">${esc(s.name)}</div>${PQ.levelTag(s)} <span class="tag ${PQ.tagCls(days)}">${days==null?'no update yet':days===0?'updated today':days+' days since last update'}</span></div><button class="btn btn-ghost btn-sm" id="pqX" aria-label="Close">✕</button></div>
+        <div class="pq-card">${f}<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn btn-p" id="pqSave" style="min-height:48px;padding:0 24px">Save</button>${nxt?'<button class="btn btn-o" id="pqSN" style="min-height:48px">Save and next student →</button>':''}${L===3?`<button class="btn btn-o" id="pqNs" style="min-height:48px" ${$('#pqNx',o)&&0?'':''}>Mark next sūrah</button>`:''}<button class="btn btn-ghost" id="pqPr" style="min-height:48px">Open profile →</button></div></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:14px"><div class="pq-card" id="pqPv">${pvHTML()}</div><div class="pq-card"><div class="lbl pq-l">Recent changes</div>${log.length?log.map(x=>`<div style="display:flex;justify-content:space-between;font-size:14px;line-height:2"><span>${L===3?'≈ '+Math.round(x.pages)+' of '+hifzStats({hifz:{path:(s.hifz||{}).path}}).total+' pages':'Page '+x.page}${x.fluency?' · '+esc(x.fluency):''}</span><span style="color:var(--ink3)">${esc(fmtDate(x.date))}</span></div>`).join(''):'<div style="color:var(--ink3);font-size:13px">No changes recorded yet.</div>'}</div></div>`;
+      const m=$('#pqM',o), rp=()=>{ $('#pqPv',o).innerHTML=pvHTML(); };
+      $('#pqX',m).onclick=()=>o.remove(); $('#pqPr',m).onclick=()=>{ o.remove(); Router.go('#/students/'+s.id); };
+      if(L===3){ const n=SURAH_AYAHS[dr.cur];
+        $('#pqS',m).onchange=e=>{ dr.cur=+e.target.value; dr.ayah=''; dr.page=''; paint(); };
+        const A=$('#pqA',m), P=$('#pqP',m), setA=v=>{ dr.ayah=v===''?'':Math.max(0,Math.min(n,Math.round(+v||0))); if(dr.ayah===0) dr.ayah=''; dr.page=''; P.value=dr.ayah!==''?(prev().c.hifz.curPage||''):''; A.value=dr.ayah; rp(); };
+        A.oninput=()=>setA(A.value); $('#pqAm',m).onclick=()=>setA((+A.value||0)-1); $('#pqAp',m).onclick=()=>setA((+A.value||0)+1);
+        P.oninput=()=>{ dr.ayah=''; A.value=''; dr.page=P.value===''?'':+P.value; rp(); };
+        $('#pqNs',m).onclick=()=>{ const st=hifzStats({hifz:{path:(s.hifz||{}).path,cur:dr.cur}}), nx=st.order[st.idx+1]; if(!nx){ toast('That is the last sūrah on this path'); return; } dr.cur=nx; dr.ayah=''; dr.page=''; paint(); }; }
+      else { const G=$('#pqG',m), setP=v=>{ dr.page=Math.max(0,Math.min(T,Math.round(+v||0))); G.value=dr.page; rp(); };
+        G.oninput=()=>{ dr.page=Math.max(0,Math.min(T,Math.round(+G.value||0))); rp(); }; $('#pqPm',m).onclick=()=>setP((+G.value||0)-1); $('#pqPp',m).onclick=()=>setP((+G.value||0)+1); $$('[data-a]',m).forEach(b=>b.onclick=()=>setP((+G.value||0)+(+b.dataset.a))); }
+      const save=(next)=>{ const before=POS.snap(s); let msg;
+        if(L===3){ const a=dr.ayah===''?0:+dr.ayah; msg=POS.set(s,a>0?{cur:dr.cur,ayah:a}:{cur:dr.cur,page:dr.page===''?null:+dr.page},{src:'Quick update'}); }
+        else msg=POS.set(s,{page:+dr.page||0},{src:'Quick update'});
+        o.remove(); PQ.paint(); PQ.show(nm+' · '+msg.replace(/^.*? — /,''),()=>{ POS.restore(s,before); PQ.paint(); }); if(next&&nxt) PQ.open(nxt); };
+      $('#pqSave',m).onclick=()=>save(false); const sn=$('#pqSN',m); if(sn) sn.onclick=()=>save(true); };
+    paint(); },
+  paint(){ const host=$('#pqList'); if(!host) return; const q=PQ.q.trim().toLowerCase();
+    let rows=PQ.rows().filter(r=>(PQ.f==='all'||(PQ.f==='need'?(r.days==null||r.days>=14):String(POS.lvl(r.s))===PQ.f))&&(!q||(String(r.s.name)+' '+String(r.s.preferredName||'')).toLowerCase().includes(q)));
+    rows.sort((a,b)=>(b.days==null?1e6:b.days)-(a.days==null?1e6:a.days)||String(a.s.name).localeCompare(String(b.s.name)));
+    PQ.order=rows.map(r=>r.s.id); host.innerHTML=rows.length?rows.map(r=>PQ.rowHTML(r.s)).join(''):'<div class="card" style="text-align:center;color:var(--ink3);padding:26px">Nobody matches. 🎉 If this is “Needs update”, everyone is current.</div>';
+    $$('.pq-row',host).forEach(PQ.wire);
+    const all=PQ.rows(), cnt=f=>all.filter(r=>f==='all'||(f==='need'?(r.days==null||r.days>=14):String(POS.lvl(r.s))===f)).length;
+    $$('[data-pqf]').forEach(b=>{ const f=b.dataset.pqf; b.classList.toggle('on',PQ.f===f); b.querySelector('i').textContent=cnt(f); }); },
+  render(v){ PQ.style(); const chips=[['need','Needs update (14+ days)','need'],['all','All',''],['3','Level 3',''],['2','Level 2',''],['1','Level 1','']];
+    v.innerHTML=`<div style="margin-bottom:4px"><h1 style="font-family:var(--f-display);font-size:28px;margin:0">⚡ Quick update</h1><div style="color:var(--ink2);font-size:14px;margin-top:4px">Qurʼān position and Green Book page for every student, in one list. This is the master: change it here and it changes everywhere — Central, goals, journey map and the family page.</div></div>
+      <div class="pq-chips"><input type="search" id="pqQ" placeholder="🔍 Search a student" value="${esc(PQ.q)}" style="min-width:200px;height:40px;border-radius:99px;padding:0 14px">${chips.map(([f,l,c])=>`<button class="pq-chip ${c}" data-pqf="${f}">${l} · <i>0</i></button>`).join('')}</div>
+      <div style="font:600 12px inherit;color:var(--ink3);letter-spacing:.06em;margin:10px 2px 0">LONGEST SINCE LAST UPDATE FIRST · CHANGES SAVE AUTOMATICALLY</div><div class="pq-list" id="pqList"></div>`;
+    $('#pqQ',v).oninput=e=>{ PQ.q=e.target.value; PQ.paint(); }; $$('[data-pqf]',v).forEach(b=>b.onclick=()=>{ PQ.f=b.dataset.pqf; PQ.paint(); }); PQ.paint(); }
+};
+Registry.register({ id:'posupdate', name:'Quick update', icon:'spark', group:'Workspaces', render(v){ PQ.render(v); }});
 Registry.register({ id:'hifz', name:'Qur’an Ḥifẓ', icon:'quran', group:'Workspaces', render(v){ Router.go('#/today'); }});
 Registry.register({ id:'revplan', name:'Revision Planner', icon:'spark', group:null, nav:'hifz', render(v,param){ RP.render(hubShell(v,'hifz',param==='hear'?'hear':param==='how'?'how':'revplan'),param); }});
 
