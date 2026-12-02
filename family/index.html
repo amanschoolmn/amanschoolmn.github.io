@@ -68,9 +68,16 @@ body{background:var(--paper);color:var(--ink);font:19px/1.45 var(--f-body);min-h
 .mast.compact .who h1{font-size:28px}
 .ttl{margin-top:12px;font:700 28px/1.15 var(--f-head);color:#fff}
 .mast:not(.compact) .ttl{display:none}
-.mast .ttl{opacity:.9;font-size:20px;font-weight:600}
+.mast .ttl{opacity:.95;font-size:clamp(20px,5.6vw,26px);font-weight:700;margin:0;text-align:right;flex:0 1 auto;max-width:48%}
+.hgrid{display:flex;align-items:center;justify-content:space-between;gap:12px}.hgrid .who{flex:1 1 auto;min-width:0}
+.hgrid>.noor{width:96px;flex:none;margin:16px 0 0}
+.cap.below{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap;text-align:left;margin-top:8px}.cap.below h1{font-size:22px}.cap.below p{font-size:16px;color:#d3e0d7}
+.mast.compact .cap.below{display:none}
+.hgrid .ttl{margin-top:16px}
 /* v3 */
-.ar.ptitle{font-family:var(--f-ar);font-weight:400;font-size:30px;line-height:1.7;text-align:center;color:var(--green);margin:-4px 0 10px}
+.ptcard{text-align:center;background:linear-gradient(180deg,#fffdf6,#faf1da);border:1px solid var(--line);border-top:5px solid var(--gold2);border-radius:22px;padding:16px 16px 10px;margin-bottom:14px;box-shadow:0 6px 22px rgba(15,44,32,.08)}
+.ptcard small{display:block;font:500 12.5px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+.ar.ptitle{font-family:var(--f-ar);font-weight:400;font-size:clamp(22px,6.4vw,32px);line-height:2;text-align:center;color:var(--green);margin:4px 0 0}
 .card.wk{padding-top:0;overflow:hidden}
 .card.wk h2{background:var(--green);color:#fff;margin:0 -20px 12px;padding:13px 20px;font-size:13px}
 .pb{margin:10px 0 4px}.pt{position:relative;height:32px;border-radius:99px;background:var(--track)}
@@ -329,8 +336,7 @@ function recentQuran(k){
   rows.slice(0,8).forEach(function(r){ var x=el('div','rec'); x.appendChild(el('span',null,r.l+' · '+r.d)); x.appendChild(chip(QR,r.q)); c.appendChild(x); }); return c;
 }
 function poemBlock(k,pt){
-  var p=k.poem, c=card('Islamic Studies · Tawḥīd poem'), n=+p.n||0;
-  var tt=el('div','ar ptitle','مَنْظُومَةُ تَعْلِيمِ الصِّبْيَانِ التَّوْحِيدِ'); tt.lang='ar'; tt.dir='rtl'; c.appendChild(tt);
+  var p=k.poem, c=card('Memorization progress'), n=+p.n||0;
   if(p.fin) c.appendChild(el('div','banner','Alḥamdulillāh — '+k.nm+' has completed all 47 bayts! 🌟')); else if(p.pol) c.appendChild(el('div','banner pol','Mā shāʾ Allāh — all 47 bayts are learned. We are polishing a few trouble spots now.'));
   var r=el('div','row2'); r.appendChild(ring(n,47,'bayts')); var f=el('div','facts');
   function fact(big,txt){ var x=el('div','fact'); x.appendChild(el('b',null,big)); x.appendChild(el('span',null,txt)); f.appendChild(x); }
@@ -429,7 +435,7 @@ function panelHome(k,d){
   return p;
 }
 function panelQuran(k,d){ var p=el('div','panel'); p.appendChild(quranCard(k)); p.appendChild(practiceCard(k)); var rc=recentQuran(k); if(rc) p.appendChild(rc); return p; }
-function panelStudies(k,d){ var p=el('div','panel'); if(k.poem) p.appendChild(poemBlock(k,d.pt)); if(k.gb) p.appendChild(gbBlock(k)); if(!k.poem&&!k.gb){ var c=card('Islamic Studies'); c.appendChild(el('p','possub',k.nm+'’s Islamic Studies work will appear here as it is recorded.')); p.appendChild(c); } return p; }
+function panelStudies(k,d){ var p=el('div','panel'); if(k.poem){ var tc=el('div','ptcard'); tc.appendChild(el('small',null,'Islamic Studies · Tawḥīd poem')); var tt=el('div','ar ptitle','مَنْظُومَةُ تَعْلِيمِ الصِّبْيَانِ التَّوْحِيدِ'); tt.lang='ar'; tt.dir='rtl'; tc.appendChild(tt); p.appendChild(tc); p.appendChild(poemBlock(k,d.pt)); } if(k.gb) p.appendChild(gbBlock(k)); if(!k.poem&&!k.gb){ var c=card('Islamic Studies'); c.appendChild(el('p','possub',k.nm+'’s Islamic Studies work will appear here as it is recorded.')); p.appendChild(c); } return p; }
 function panelWeeks(k,d){
   var p=el('div','panel'), h=k.hist||[], st=stats(k);
   if(!h.length){ var c=card('Past weekends'); c.appendChild(el('p','possub','Earlier weekends will collect here after the next class.')); p.appendChild(c); return p; }
@@ -617,11 +623,11 @@ function renderHero(d){
     kids.forEach(function(x,i){ var b=el('button','pill'); b.type='button'; b.setAttribute('aria-pressed',String(!fam&&i===curKid)); b.appendChild(avatar(x)); b.appendChild(document.createTextNode(x.nm)); b.onclick=function(){ openKid(i); }; ps.appendChild(b); }); hero.appendChild(ps); }
   if(fam){ var fh=el('div','fam-h'); var bi=badgeImg(); bi.className='fbadge'; fh.appendChild(bi); fh.appendChild(el('h1',null,'Assalamu alaykum')); fh.appendChild(el('p',null,'Here is your family’s weekend at a glance.')); hero.appendChild(fh); return; }
   var who=el('div','who'); who.appendChild(avatar(k)); var wt=el('div'); wt.appendChild(el('h1',null,k.nm)); if(k.lv) wt.appendChild(el('span','lv',k.lv)); who.appendChild(wt); var hg=el('div','hgrid'); hg.appendChild(who); hero.appendChild(hg);
-  if(curTab!=='home') hero.appendChild(el('div','ttl',curTab==='quran'?qName(k):(TITLES[curTab]||'')));
+  if(curTab!=='home') hg.appendChild(el('div','ttl',curTab==='quran'?qName(k):(TITLES[curTab]||'')));
   var q=k.q||{}, cap=el('div','cap'); var big,sub;
   var jd=juzDone(k); if(jd!=null&&jd>0){ big=jd+' juzʼ lit'; sub=(q.label||'')+(q.sub?' · '+q.sub:''); } else { big=q.label||k.nm; sub=q.txt||''; }
   cap.appendChild(el('h1',null,big)); if(sub) cap.appendChild(el('p',null,sub));
-  var row=el('div','hrow'); row.appendChild(noor(k)); row.appendChild(cap); if(window.matchMedia&&matchMedia('(min-width:600px)').matches) hg.appendChild(row); else hero.appendChild(row);
+  if(window.matchMedia&&matchMedia('(min-width:600px)').matches){ var row=el('div','hrow'); row.appendChild(noor(k)); row.appendChild(cap); hg.appendChild(row); } else { hg.appendChild(noor(k)); cap.className='cap below'; hero.appendChild(cap); }
 }
 function renderTabs(kid){
   clear(tabin); TABS.forEach(function(t){ var b=el('button'); b.type='button'; if(t[0]===curTab) b.setAttribute('aria-current','page'); var s=el('span'); var svg=document.createElementNS(NS,'svg'); svg.setAttribute('viewBox','0 0 24 24'); svg.setAttribute('aria-hidden','true'); svg.innerHTML=t[2]; s.appendChild(svg); b.appendChild(s); b.appendChild(document.createTextNode(t[0]==='quran'?qName(kid):t[1]));
