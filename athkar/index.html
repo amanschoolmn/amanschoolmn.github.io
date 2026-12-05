@@ -5111,8 +5111,10 @@ function createReader({ els, onComplete, onIndexChange }) {
       big.textContent = repDone >= 1 ? '✓' : '1';
       small.textContent = I18n.t(repDone >= 1 ? 'reader.done' : 'reader.tap');
     } else {
-      big.textContent = String(repDone);
-      small.textContent = `${I18n.t('reader.of')} ${target}`;
+      // One number that counts down: 10, 9, 8 ... then a check mark when finished.
+      const left = Math.max(0, target - repDone);
+      big.textContent = left > 0 ? String(left) : '✓';
+      small.textContent = left > 0 ? '' : I18n.t('reader.done');
     }
     els.repeatCounter.setAttribute('aria-label', `${I18n.t('reader.repeat')} ${repDone} ${I18n.t('reader.of')} ${target}`);
     if (label) {
