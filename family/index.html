@@ -236,6 +236,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .mast.compact .hgrid>.av{width:56px;height:56px;font-size:24px;border-width:3px}.mast.compact .hgrid .nm h1{font-size:clamp(22px,6vw,28px);line-height:1.5}
 .pcard{position:relative;margin:-40px 0 14px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px 18px 16px;box-shadow:0 8px 26px rgba(15,44,32,.14)}
 .pcard .pct{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}.pcard .pct b{font:700 24px var(--f-head);color:var(--green)}.pcard .pct span{font:500 12.5px var(--f-mono);color:var(--ink2)}
+.hadith .ar{font-size:28px;line-height:1.95;font-weight:400;margin:2px 0 6px}.hadith .hm{font:400 18px/1.5 var(--f-body);color:var(--ink)}.hadith .rf{font-family:var(--f-ar);direction:rtl;text-align:right;font-size:15px;color:var(--ink2);margin-top:8px}.hadith .hs{display:inline-block;margin-top:12px;padding:6px 12px;border-radius:99px;font:600 14px var(--f-body)}.hadith .hs.ok{background:#e1f0e6;color:#1f6b3f}.hadith .hs.go{background:#faf1da;color:#7a5410}
 </style>
 </head>
 <body>
@@ -439,9 +440,16 @@ function shareGood(k,d){
 }
 
 /* ---- tab panels ---- */
+function hadithCard(k,d){ var h=d&&d.hd; if(!h||!h.a) return null;
+  var c=card('Hadith to memorize','hadith'); var a=el('div','ar',h.a); a.setAttribute('lang','ar'); c.appendChild(a);
+  if(h.t) c.appendChild(el('div','hm',h.t));
+  if(h.r){ var r=el('div','rf',h.r); r.setAttribute('lang','ar'); c.appendChild(r); }
+  c.appendChild(el('div','hs '+(k.hr?'ok':'go'),k.hr?'✓ '+k.nm+' recited it in class':'Learn it with the meaning for next class'));
+  return c; }
 function panelHome(k,d){
   var p=el('div','panel'); p.appendChild(progressCard(k)); var ic=installCard(); if(ic) p.appendChild(ic);
   var cl=celebrate(d,k); if(cl) p.appendChild(cl);
+  var hc=hadithCard(k,d); if(hc) p.appendChild(hc);
   if(d.note){ var nt=card(); var q=el('div','note',d.note); q.appendChild(el('small',null,'A note from the teacher')); nt.appendChild(q); p.appendChild(nt); }
   p.appendChild(story(k.wk||{}));
   var st=stats(k), tl=el('div','tiles');
