@@ -742,6 +742,8 @@ body:has(#classModeOverlay) #toasts{z-index:9200}
 .wrow-wrap .t{flex:1 1 auto;min-width:120px;font-weight:500;white-space:normal}
 .rowtags{flex-basis:100%;display:flex;flex-wrap:wrap;gap:5px}
 .hero{background:linear-gradient(133deg,var(--green-deep),var(--green) 55%,#2c5f45);border-radius:18px;padding:26px 28px;color:#f4ead6;position:relative;overflow:hidden;box-shadow:var(--shadow-lg);margin-bottom:18px}
+/* decorative glows must never catch taps (they sat on top of the hero buttons) */
+.hero::before,.hero::after,.page-wm::before,.page-wm::after,.brand .crest::after{pointer-events:none}
 .hero::before{content:"";position:absolute;top:-70px;right:-40px;width:280px;height:280px;background:radial-gradient(circle,rgba(212,168,75,.4),transparent 65%);animation:breathe 7s ease-in-out infinite}
 .hero .ar{font-family:var(--f-ar);font-size:19px;color:var(--gold-bright);display:block;margin-bottom:4px}
 .hero h2{font-family:var(--f-display);font-size:26px;font-weight:600;margin-bottom:6px}
@@ -1355,7 +1357,7 @@ a,button,input,select,textarea,[data-go],label{touch-action:manipulation;-webkit
       <h1>AMAN Central<span class="ar">المدرسة النورية</span></h1>
     </div>
     <nav class="nav" id="nav"></nav>
-    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 120<span id="foot-count" hidden>0</span></div>
+    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 121<span id="foot-count" hidden>0</span></div>
   </aside>
   <nav id="tabbar" aria-label="Quick navigation"><a href="#/dashboard" data-tb="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>Home</a><a href="#/students" data-tb="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.5-6 7-6s6.2 2 7 6"/></svg>Students</a><a href="#" data-tb="classmode" id="tbClass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></svg>Class Mode</a><a href="#/teacher" data-tb="teacher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 4.5 5 5L8 21H3v-5Z"/></svg>Teach</a><a href="#" data-tb="more" id="tbMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</a></nav>
 
@@ -5786,10 +5788,22 @@ const Dashboard = {_clk:null,
     const tile=(go,ic,t,sub,tg)=>`<div class="card" data-go="${go}" style="cursor:pointer;padding:14px"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:22px">${ic}</span>${tg}</div><div style="font-family:var(--f-display);font-size:19px;font-weight:700;margin-top:8px">${t}</div><div style="font-size:12.5px;color:var(--ink3);margin-top:2px">${sub}</div></div>`;
     const tiles=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:12px">${tile('#/posupdate','⚡','Quick update','Set Qurʼān and Green Book positions',`<span class="tag ${stale.length?'tag-red':'tag-green'}">${stale.length} stale</span>`)}${tile('#/students/attendance','✅','Attendance',attDone?presentToday+' present so far today':'Not taken yet today',`<span class="tag ${attDone?'tag-green':'tag-gold'}">${attDone?presentToday+' / '+stu.length:'0 / '+stu.length}</span>`)}</div>`;
     const hdc=HD.cardHTML(); const list=stale.slice(0,3), sl=`<div class="card" style="margin-top:12px;padding:14px"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:700;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)">Longest since last update</div><button class="btn btn-ghost btn-sm" data-go="#/posupdate">All ${stale.length} →</button></div><div id="cdList" style="margin-top:4px">${list.length?list.map(r=>Dashboard.stRow(r.s)).join(''):'<div style="padding:14px 0;color:var(--ink3)">Everyone is current. 🎉</div>'}</div></div>`;
-    const b=bdays[0]; const turning=b?(ageFromDob(b.s.dob)+(b.in===0?0:1)):0;
-    const cel=b?`<div class="card" data-go="#/students/${b.s.id}" style="margin-top:12px;padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer"><span style="font-size:24px">🎂</span><div style="flex:1"><div style="font-weight:700;font-size:14px">${esc(PQ.first(b.s))} ${b.in===0?'turns '+(turning||'')+' today':'turns '+(turning||'')+' in '+b.in+(b.in===1?' day':' days')}</div>${bdays[1]?`<div style="font-size:12px;color:var(--ink3)">${esc(PQ.first(bdays[1].s))} in ${bdays[1].in} ${bdays[1].in===1?'day':'days'}</div>`:''}</div></div>`:'';
+    const cel=Dashboard.bdayHTML(bdays);
     const plan=`<div class="widget" style="margin-top:12px">${weekHTML}</div>`;
     return Dashboard.toggle('class')+hero+tiles+hdc+sl+cel+plan; },
+  /* L2: this-week birthday list. Names are wrapped in <bdi> so an Arabic name can't scramble the English words around it. */
+  bdayHTML(bdays){ if(!bdays||!bdays.length) return '';
+    let list=bdays.filter(x=>x.in<=7), soon=false; if(!list.length){ list=bdays; soon=true; }
+    const shown=list.slice(0,4), more=list.length-shown.length, tdy=new Date(); tdy.setHours(12,0,0,0);
+    const CAKE='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14v8H5zM8 12V9M12 12V8M16 12V9"/><path d="M5 16c2 1.5 3 1.5 4.5 0s3-1.5 4.5 0 3 1.5 5 0"/></svg>';
+    const rows=shown.map(({s,in:n})=>{ const dt=new Date(tdy); dt.setDate(dt.getDate()+n); const age=ageFromDob(s.dob)+(n===0?0:1), nm=PQ.first(s), ar=/[\u0600-\u06FF]/.test(nm), today=n===0;
+      const when=today?'':`<span style="flex:none;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--gold-soft,#faf1da);color:#7a5410">${n===1?'tomorrow':'in '+n+' days'}</span>`;
+      return `<div data-go="#/students/${s.id}" style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;cursor:pointer;min-height:56px;${today?'background:var(--green);color:#fff;border:1px solid var(--green)':'background:var(--surface);border:1px solid var(--line)'}">
+        <div style="flex:none;width:42px;text-align:center;line-height:1"><div style="font-size:9.5px;font-weight:700;letter-spacing:.1em;opacity:.7">${dt.toLocaleDateString('en-US',{weekday:'short'}).toUpperCase()}</div><div style="font-family:var(--f-display);font-size:23px;font-weight:700;margin-top:3px;${today?'color:var(--gold-bright,#d9ac54)':''}">${dt.getDate()}</div></div>
+        ${avatarHTML(s,'width:38px;height:38px;border-radius:50%;font-size:14px;flex-shrink:0')}
+        <div style="flex:1;min-width:0"><div style="${ar?'font-family:var(--f-ar);font-size:20px;line-height:1.25':'font-weight:700;font-size:15px'}"><bdi>${esc(nm)}</bdi></div><div style="font-size:12.5px;opacity:.78">${age>0?'Turns '+age+(today?' today':''):(today?'Birthday today':'')}</div></div>
+        ${today?`<span style="flex:none;display:inline-flex;color:var(--gold-bright,#d9ac54)" aria-label="Birthday today">${CAKE}</span>`:when}</div>`; }).join('');
+    return `<div class="card" style="margin-top:12px;padding:14px"><div style="font-weight:700;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)">${soon?'Birthdays coming up':'Birthdays this week'}</div><div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">${rows}</div>${more>0?`<div style="font-size:12px;color:var(--ink3);margin-top:8px">+${more} more in the next ${soon?14:7} days</div>`:''}</div>`; },
   wireClass(v){ const d=DB.data;
     if(v.nodeType) $$('[data-hd]',v).forEach(b=>b.onclick=()=>b.dataset.hd==='pick'?HD.pick():HD.check());
     $$('.cd-row',v).forEach(row=>{ const s=d.students.find(z=>z.id===row.dataset.cdsid); if(!s) return;
