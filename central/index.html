@@ -308,6 +308,12 @@ html[data-theme="dark"] .chip.on{background:var(--gold-bright);border-color:var(
 .ptc-w{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);padding-top:8px;border-top:1px dashed var(--line)}.ptc-w .sp{flex:1}
 .ptc-tot{margin:0 0 12px}.ptc-tot>summary{cursor:pointer;font-weight:700;color:var(--green);font-size:12.5px;padding:2px 4px;list-style:none}.ptc-tot>summary::-webkit-details-marker{display:none}.ptc-tot>summary:after{content:' ▾';color:var(--ink3)}.ptc-tot:not([open])>summary:after{content:' ▸'}
 .ptf{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin:0 0 14px}.ptf-l{display:inline-flex;gap:6px;flex-wrap:wrap}.ptf input{flex:1;min-width:140px;max-width:240px}.ptf .seg{margin-left:auto}
+.ptfam{position:relative;display:inline-block}.ptfam-pop{position:absolute;top:calc(100% + 6px);left:0;z-index:60;width:320px;max-width:86vw;max-height:380px;overflow:auto;background:var(--surface);border:1.5px solid var(--green);border-radius:16px;padding:10px;box-shadow:0 14px 34px rgba(0,0,0,.2)}
+.ptfam-pop input{width:100%;box-sizing:border-box;max-width:none;margin-bottom:8px}
+.ptfam-it{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;border:0;background:transparent;border-radius:12px;cursor:pointer;color:inherit;font:inherit;min-height:48px}
+.ptfam-it:hover,.ptfam-it:focus-visible{background:var(--surface2)}
+.ptfam-av{display:inline-flex;padding-inline-start:8px;flex:none}
+.ptfam-sub{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);padding:10px 10px 4px}
 .pc{padding:0;overflow:hidden}.pc-sum{list-style:none;cursor:pointer;display:flex;align-items:center;gap:14px;padding:14px 16px;flex-wrap:wrap}.pc-sum::-webkit-details-marker{display:none}
 .pc-ring{width:50px;height:50px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center;flex-shrink:0;position:relative}.pc-ring:before{content:'';position:absolute;inset:5px;border-radius:50%;background:var(--surface)}.pc-ring b{position:relative;font-size:12px}
 .pc-t{display:flex;flex-direction:column;flex:1;min-width:160px}.pc-t b{font-family:var(--f-display);font-size:17px}.pc-t span{font-size:12.5px;color:var(--ink3)}
@@ -1357,7 +1363,7 @@ a,button,input,select,textarea,[data-go],label{touch-action:manipulation;-webkit
       <h1>AMAN Central<span class="ar">المدرسة النورية</span></h1>
     </div>
     <nav class="nav" id="nav"></nav>
-    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 121<span id="foot-count" hidden>0</span></div>
+    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 122<span id="foot-count" hidden>0</span></div>
   </aside>
   <nav id="tabbar" aria-label="Quick navigation"><a href="#/dashboard" data-tb="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>Home</a><a href="#/students" data-tb="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.5-6 7-6s6.2 2 7 6"/></svg>Students</a><a href="#" data-tb="classmode" id="tbClass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></svg>Class Mode</a><a href="#/teacher" data-tb="teacher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 4.5 5 5L8 21H3v-5Z"/></svg>Teach</a><a href="#" data-tb="more" id="tbMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</a></nav>
 
@@ -11056,8 +11062,8 @@ const Progress = {
         <div style="min-width:0;flex:1">
           <div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" dir="rtl">${esc(s.name)}</div>
           <div style="display:flex;gap:6px;align-items:center;margin-top:2px;flex-wrap:wrap">
-            <span class="tag ${ptLevelTag(L)}">${L}</span>
-            ${this._ptSort!=='name' && age!=null?`<span style="font-size:11px;color:var(--ink3);font-family:var(--f-mono)">${age}y</span>`:''}
+            <span class="tag ${ptLevelTag(L)}">${L}</span>${this._famBadge(s)}
+            ${!['name','family'].includes(this._ptSort) && age!=null?`<span style="font-size:11px;color:var(--ink3);font-family:var(--f-mono)">${age}y</span>`:''}
             ${st.streak>0?`<span style="font-size:11px;font-weight:700;color:var(--gold-text)" title="Qur’an passed in a row">🔥 ${st.streak} passed in a row</span>`:''}
           </div>
         </div>
@@ -11112,8 +11118,8 @@ const Progress = {
         <div style="min-width:0;flex:1">
           <div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" dir="rtl">${esc(s.name)}</div>
           <div style="display:flex;gap:6px;align-items:center;margin-top:2px">
-            <span class="tag ${ptLevelTag(L)}">${L}</span>
-            ${this._ptSort!=='name' && age!=null?`<span style="font-size:11px;color:var(--ink3);font-family:var(--f-mono)">${age}y</span>`:''}
+            <span class="tag ${ptLevelTag(L)}">${L}</span>${this._famBadge(s)}
+            ${!['name','family'].includes(this._ptSort) && age!=null?`<span style="font-size:11px;color:var(--ink3);font-family:var(--f-mono)">${age}y</span>`:''}
             ${st.streak>0?`<span style="font-size:11px;font-weight:700;color:var(--gold-text)">🔥${st.streak}</span>`:''}
           </div>
         </div>
@@ -11360,6 +11366,39 @@ const Progress = {
     }
   },
 
+  // --- Family filter (v122): picker list, family header, sibling badge -------------------------------
+  _famBadge(s){ if(this._famFilter) return ''; const k=famKey(s); if(!k) return '';
+    const n=DB.data.students.filter(x=>x.active!==false&&x.id!==s.id&&famKey(x)===k).length;
+    return n? `<button type="button" class="tag tag-gold" data-ptfam="${esc(PT.famKeyOf(s))}" title="Show this family" style="border:0;cursor:pointer;font-family:inherit;font-size:11px">👪 +${n}</button>` : ''; },
+  _famListHTML(groups,q){ q=(q||'').trim();
+    const hit=g=>!q||String(g.label).includes(q)||g.members.some(m=>String(m.name).includes(q));
+    const item=g=>`<button type="button" class="ptfam-it" data-ptfampick="${esc(g.key)}" role="option"><span class="ptfam-av">${g.members.slice(0,3).map(m=>avatarHTML(m,'width:28px;height:28px;border-radius:50%;font-size:11px;border:2px solid var(--surface);margin-inline-start:-8px')).join('')}</span><span style="flex:1;min-width:0;text-align:left"><b style="display:block;font-size:15px;text-align:left"><bdi>${esc(g.label)}</bdi></b><small style="color:var(--ink3)">${g.members.length} ${g.members.length===1?'child':'children'}</small></span></button>`;
+    const multi=groups.filter(g=>g.members.length>1&&hit(g)), single=groups.filter(g=>g.members.length<2&&hit(g));
+    if(!multi.length&&!single.length) return '<div style="padding:12px;color:var(--ink3);font-size:13px">No family found.</div>';
+    return multi.map(item).join('') + (single.length?`<div class="ptfam-sub">Single-child families</div>`+single.map(item).join(''):''); },
+  _famHeaderHTML(f, monthKeys){
+    const ms=f.members, real=!!famKey(ms[0]), ph=real?famContactPhone(f.key):'', dg=String(ph||'').replace(/\D/g,'');
+    const par=ms.map(m=>AI2.stuParent(m)).find(Boolean)||'', link=PT.famLink(f);
+    const sts=ms.map(m=>ptStats(m.id,monthKeys)), withAtt=sts.filter(x=>x.attPct!=null);
+    const att=withAtt.length?Math.round(withAtt.reduce((a,x)=>a+x.attPct,0)/withAtt.length):null, ua=sts.reduce((a,x)=>a+x.ua,0);
+    const last=ms.flatMap(m=>m.parentLog||[]).map(x=>x.date).filter(Boolean).sort().pop();
+    let fin=null; try{ if(real) fin=famFinance(f.key); }catch(e){}
+    const lv=[...new Set(ms.map(m=>m.level))], btn='display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;border-radius:20px;font-weight:700;font-size:13px;text-decoration:none;cursor:pointer;';
+    const pct=this._pctHidden?'hidden':(att==null?'—':att+'%');
+    return `<div class="no-print" style="border-radius:20px;background:linear-gradient(140deg,#163c2b,#2a5c43);color:#fff;padding:16px 18px;margin-bottom:14px">
+      <div style="display:flex;align-items:flex-start;gap:12px"><div style="flex:1;min-width:0">
+        <div style="font-size:10px;font-weight:700;letter-spacing:.12em;color:#d9ac54">FAMILY</div>
+        <div style="font-family:var(--f-display);font-size:26px;font-weight:700;color:#f3e6c4;margin-top:2px;text-align:left"><bdi>${esc(f.label)}</bdi></div>
+        <div style="font-size:12.5px;opacity:.85;margin-top:2px">${ms.length} ${ms.length===1?'child':'children'} · ${lv.join(' and ')}${par?` · ${esc(par)}`:''}</div></div>
+        <div style="display:flex;padding-inline-start:8px">${ms.slice(0,4).map(m=>avatarHTML(m,'width:38px;height:38px;border-radius:50%;font-size:13px;border:2px solid #2a5c43;margin-inline-start:-10px')).join('')}</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+        ${dg.length>=7?`<a href="tel:${esc(dg)}" style="${btn}background:#d9ac54;color:#3a2a08">📞 Call</a><a href="sms:${esc(dg)}" style="${btn}border:1.5px solid rgba(255,255,255,.5);color:#fff">💬 Text</a>`:`<span style="font-size:12.5px;opacity:.8;align-self:center">No parent phone on file</span>`}
+        ${link?`<a href="${esc(link)}" target="_blank" rel="noopener" style="${btn}border:1.5px solid rgba(255,255,255,.5);color:#fff">Family page ↗</a>`:''}
+        <button type="button" id="ptFamClear" style="${btn}border:0;background:transparent;color:#fff;opacity:.85;margin-inline-start:auto">Show everyone ✕</button></div></div>
+      <div class="card no-print" style="padding:12px 14px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:6px 22px;font-size:13px">
+        <span><b>${pct}</b> attendance in ${esc(this._month)}</span><span>${ua} unexcused absence${ua===1?'':'s'}</span>
+        <span>Last parent note: <b>${last?fmtDate(last):'none yet'}</b></span>${fin&&fin.monthly>0?`<span>Tuition this month: <b>${esc(fin.monthStatus)}</b></span>`:''}</div>`; },
+
   roster(v){
     if(!this._month){ const dm=ptDefaultMonthSession(); this._year=dm.year; this._month=dm.month; this._session=dm.session; }
     if(this._somOpen===undefined) this._somOpen=true;
@@ -11373,7 +11412,14 @@ const Progress = {
     const monthKeys = ptMonthKeys(year, month);
     const all = DB.data.students.filter(s=>s.active!==false);
     const lvl = this._levelFilter||'', find=(this._find||'').trim();
-    const shown = ptSortStudents(all.filter(s => (!lvl||s.level===lvl) && (!find||s.name.includes(find))), this._ptSort);
+    if(this._famFilter===undefined) this._famFilter='';
+    if(this._famOpen===undefined) this._famOpen=false;
+    const famGroupsAll = PT.famGroups();
+    const famSel = this._famFilter ? famGroupsAll.find(f=>f.key===this._famFilter) : null;
+    if(this._famFilter && !famSel) this._famFilter='';
+    // A chosen family ignores the Level chips and search on purpose: siblings in other levels must not vanish.
+    const shown = famSel ? ptSortStudents(famSel.members.filter(s=>s.active!==false), this._ptSort)
+                         : ptSortStudents(all.filter(s => (!lvl||s.level===lvl) && (!find||s.name.includes(find))), this._ptSort);
     // Grouped once here (respecting the current level/search filter and
     // sort order) so the on-screen cards and the Print/PDF export below
     // both read from the exact same ordering — the export is a clean copy
@@ -11386,6 +11432,23 @@ const Progress = {
     // days of the pair are closed (nothing to show either way).
     const wk = this._weekendView ? ptWeekendPair(session) : null;
     const closed = wk ? (closureFor(wk.sat) && closureFor(wk.sun) ? closureFor(wk.sat) : null) : closureFor(session);
+
+    const cardOf = s => { const L=s.level; return `<div class="card pt-card" data-row="${s.id}" ${wk?'':`data-state="${ptState(ptEntry(session,s.id)).k}"`} style="padding:12px 14px;display:flex;flex-direction:column;gap:9px">${wk ? this._rowHTMLWeekend(s, L, wk.sat, wk.sun, monthKeys) : this._rowHTML(s, L, session, monthKeys, sat)}</div>`; };
+    const sectH = (label,n) => `<div class="sect"><span dir="auto">${esc(label)}</span><span class="rule"></span><span style="font-family:var(--f-mono);font-size:12px;color:var(--ink3);font-weight:400">${n}</span></div>`;
+    let bodyHTML = '';
+    if(famSel){
+      bodyHTML = this._famHeaderHTML(famSel, monthKeys) + `<div class="grid g2">${shown.map(cardOf).join('')}</div>`;
+    } else if(this._ptSort==='family'){
+      const m={}; shown.forEach(s=>{ const k=PT.famKeyOf(s); (m[k]=m[k]||{label:famKey(s)||'',members:[]}).members.push(s); });
+      const arr=Object.values(m); arr.forEach(g=>g.members.sort((a,b)=>LEVELS.indexOf(b.level)-LEVELS.indexOf(a.level)));
+      const multi=arr.filter(g=>g.label&&g.members.length>1).sort((a,b)=>a.label.localeCompare(b.label,'ar'));
+      const rest=arr.filter(g=>!(g.label&&g.members.length>1)).flatMap(g=>g.members);
+      bodyHTML = multi.map(g=>sectH(g.label,g.members.length)+`<div class="grid g2">${g.members.map(cardOf).join('')}</div>`).join('') + (rest.length? sectH(multi.length?'Other students':'Students',rest.length)+`<div class="grid g2">${rest.map(cardOf).join('')}</div>`:'');
+    } else {
+      bodyHTML = LEVELS.map(L=>{ const g=levelGroups[L]; if(!g.length) return '';
+        return `<div class="sect">${L} — ${LEVEL_SUB[L]}<span class="rule"></span><span style="font-family:var(--f-mono);font-size:12px;color:var(--ink3);font-weight:400">${g.length}</span></div>
+        <div class="grid g2">${g.map(cardOf).join('')}</div>`; }).join('');
+    }
 
     v.innerHTML = `<div class="ptl-h no-print"><h2>📊 Progress Tracker</h2><span>Attendance · Qur'an · Homework · Classwork — one tap per cell, saves instantly</span></div>
      <div class="card ptc no-print">
@@ -11416,14 +11479,12 @@ const Progress = {
      <div class="ptf no-print">
        <span class="ptf-l"><button class="chip ${!lvl?'on':''}" data-ptlvl="">All</button>${LEVELS.map(L=>`<button class="chip ${lvl===L?'on':''}" data-ptlvl="${L}">${L}</button>`).join('')}</span>
        <input type="search" id="ptFind" placeholder="Find student…" value="${esc(find)}" dir="auto">
-       <span class="seg" role="group" aria-label="Sort">${[['name','A–Z'],['age-asc','Youngest'],['age-desc','Oldest']].map(([k,t])=>`<button class="${this._ptSort===k?'on':''}" data-ptsort="${k}">${t}</button>`).join('')}</span>
+       <span class="ptfam"><button type="button" class="chip ${famSel?'on':''}" id="ptFamBtn" aria-haspopup="listbox" aria-expanded="${this._famOpen&&!famSel?'true':'false'}">👪 ${famSel?`<bdi>${esc(famSel.label)}</bdi> ✕`:'Family ▾'}</button>${this._famOpen&&!famSel?`<div class="ptfam-pop" role="listbox"><input type="search" id="ptFamQ" placeholder="Search families…" dir="auto" autocomplete="off"><div id="ptFamList">${this._famListHTML(famGroupsAll,'')}</div></div>`:''}</span>
+       <span class="seg" role="group" aria-label="Sort">${[['name','A–Z'],['age-asc','Youngest'],['age-desc','Oldest'],['family','Family']].map(([k,t])=>`<button class="${this._ptSort===k?'on':''}" data-ptsort="${k}">${t}</button>`).join('')}</span>
      </div>
 
-     ${shown.length ? LEVELS.map(L=>{ const g=levelGroups[L]; if(!g.length) return '';
-       return `<div class="sect">${L} — ${LEVEL_SUB[L]}<span class="rule"></span><span style="font-family:var(--f-mono);font-size:12px;color:var(--ink3);font-weight:400">${g.length}</span></div>
-        <div class="grid g2">${g.map(s=>`<div class="card pt-card" data-row="${s.id}" ${wk?'':`data-state="${ptState(ptEntry(session,s.id)).k}"`} style="padding:12px 14px;display:flex;flex-direction:column;gap:9px">${wk ? this._rowHTMLWeekend(s, L, wk.sat, wk.sun, monthKeys) : this._rowHTML(s, L, session, monthKeys, sat)}</div>`).join('')}</div>`;
-     }).join('') : '<div class="empty"><p>No students match.</p></div>'}
-     `}
+     ${shown.length ? bodyHTML : '<div class="empty"><p>No students match.</p></div>'}
+    `}
 
      <div class="card" style="margin-top:10px" id="ptSomHub">${Sotm.hubHTML(all,year,month)}</div>
      <details class="card" style="margin-top:10px" ${this._somOpen?'open':''} id="ptSom">
@@ -11457,9 +11518,19 @@ const Progress = {
     $('#ptMonthPrev',v).onclick=()=>{ let idx=PT_MONTHS.indexOf(this._month)-1, yr=this._year; if(idx<0){ idx=11; yr--; } this._year=yr; this._month=PT_MONTHS[idx]; this._session=ptFullDate(yr, ptWeekendDates(yr)[this._month][0]); this._repaint(v); };
     $('#ptMonthNext',v).onclick=()=>{ let idx=PT_MONTHS.indexOf(this._month)+1, yr=this._year; if(idx>11){ idx=0; yr++; } this._year=yr; this._month=PT_MONTHS[idx]; this._session=ptFullDate(yr, ptWeekendDates(yr)[this._month][0]); this._repaint(v); };
     $$('[data-ptsession]',v).forEach(b=>b.onclick=()=>{ this._session=ptFullDate(year, b.dataset.ptsession); this._repaint(v); });
-    $$('[data-ptlvl]',v).forEach(b=>b.onclick=()=>{ this._levelFilter=b.dataset.ptlvl; this._repaint(v); });
+    $$('[data-ptlvl]',v).forEach(b=>b.onclick=()=>{ this._levelFilter=b.dataset.ptlvl; this._famFilter=''; this._repaint(v); });
+    const pickFam=()=>$$('[data-ptfampick]',v).forEach(b=>b.onclick=()=>{ this._famFilter=b.dataset.ptfampick; this._famOpen=false; this._repaint(v); });
+    pickFam();
+    const famBtn=$('#ptFamBtn',v); if(famBtn) famBtn.onclick=()=>{ if(this._famFilter){ this._famFilter=''; this._famOpen=false; } else this._famOpen=!this._famOpen; this._repaint(v); };
+    const famQ=$('#ptFamQ',v); if(famQ){ famQ.focus(); famQ.oninput=()=>{ $('#ptFamList',v).innerHTML=this._famListHTML(PT.famGroups(),famQ.value); pickFam(); }; famQ.onkeydown=e=>{ if(e.key==='Escape'){ this._famOpen=false; this._repaint(v); } }; }
+    const famClr=$('#ptFamClear',v); if(famClr) famClr.onclick=()=>{ this._famFilter=''; this._repaint(v); };
+    if(!v._ptFamWired){ v._ptFamWired=1; v.addEventListener('click',e=>{
+      const b=e.target.closest&&e.target.closest('[data-ptfam]');
+      if(b){ e.stopPropagation(); e.preventDefault(); this._famFilter=b.dataset.ptfam; this._famOpen=false; this._repaint(v); window.scrollTo(0,0); return; }
+      if(this._famOpen && !(e.target.closest&&e.target.closest('.ptfam'))){ this._famOpen=false; const pop=v.querySelector('.ptfam-pop'); if(pop) pop.remove(); }
+    },true); }
     const f=$('#ptFind',v);
-    if(f) f.oninput=()=>{ this._find=f.value; clearTimeout(this._ft); this._ft=setTimeout(()=>{ this._repaint(v); const nf=$('#ptFind'); if(nf){ nf.focus(); nf.setSelectionRange(nf.value.length,nf.value.length); } },250); };
+    if(f) f.oninput=()=>{ this._find=f.value; if(this._famFilter&&f.value.trim()) this._famFilter=''; clearTimeout(this._ft); this._ft=setTimeout(()=>{ this._repaint(v); const nf=$('#ptFind'); if(nf){ nf.focus(); nf.setSelectionRange(nf.value.length,nf.value.length); } },250); };
     const somEl=$('#ptSom',v); if(somEl) somEl.ontoggle=()=>{ this._somOpen=somEl.open; };
     this._wireSomCert(v);
     Sotm.wire($('#ptSomHub',v),v);
