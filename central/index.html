@@ -1363,7 +1363,7 @@ a,button,input,select,textarea,[data-go],label{touch-action:manipulation;-webkit
       <h1>AMAN Central<span class="ar">المدرسة النورية</span></h1>
     </div>
     <nav class="nav" id="nav"></nav>
-    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 127<span id="foot-count" hidden>0</span></div>
+    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 128<span id="foot-count" hidden>0</span></div>
   </aside>
   <nav id="tabbar" aria-label="Quick navigation"><a href="#/dashboard" data-tb="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>Home</a><a href="#/students" data-tb="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.5-6 7-6s6.2 2 7 6"/></svg>Students</a><a href="#" data-tb="classmode" id="tbClass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></svg>Class Mode</a><a href="#/posupdate" data-tb="posupdate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>Quick update</a><a href="#" data-tb="more" id="tbMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</a></nav>
 
@@ -11380,7 +11380,7 @@ const Progress = {
     const chip='display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:18px;font-weight:700;font-size:12.5px;text-decoration:none;';
     return `<div class="famframe" style="--fc:${fc.c};background:${fc.t};border:2px solid ${fc.c};border-radius:22px;padding:12px;margin-bottom:16px">
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px"><div style="display:flex;padding-inline-start:8px">${g.members.slice(0,4).map(m=>avatarHTML(m,'width:40px;height:40px;border-radius:50%;font-size:13px;margin-inline-start:-10px;border:2px solid '+fc.c)).join('')}</div>
-        <div style="flex:1;min-width:120px"><div style="font-size:24px;line-height:1.2;text-align:left"><bdi>${esc(g.label)}</bdi></div><div style="font-size:12px;color:var(--ink3)">${g.members.length} children</div></div>
+        <div style="flex:1;min-width:120px"><div style="font-size:24px;line-height:1.2;text-align:left"><bdi>${esc(g.label)}</bdi></div><div style="font-size:12px;color:var(--ink3)">${g.members.length>1?g.members.length+' children':'1 child'}</div></div>
         ${ph.length>=7?`<a href="tel:${esc(ph)}" style="${chip}background:${fc.c};color:#fff">📞 Call</a>`:''}${link?`<a href="${esc(link)}" target="_blank" rel="noopener" style="${chip}background:var(--surface);color:${fc.c};border:1.5px solid ${fc.c}">Family page ↗</a>`:''}
         <button type="button" data-ptfam="${esc(key)}" style="${chip}background:var(--surface);color:${fc.c};border:1.5px solid ${fc.c};cursor:pointer;font-family:inherit">Open ›</button></div>
       <div class="grid g2">${g.members.map(cardOf).join('')}</div></div>`; },
@@ -11441,17 +11441,17 @@ const Progress = {
     const wk = this._weekendView ? ptWeekendPair(session) : null;
     const closed = wk ? (closureFor(wk.sat) && closureFor(wk.sun) ? closureFor(wk.sat) : null) : closureFor(session);
 
-    const cardOf = s => { const L=s.level, k=famKey(s), sib=k&&DB.data.students.some(x=>x.active!==false&&x.id!==s.id&&famKey(x)===k), edge=sib&&!famSel?`border-inline-start:6px solid ${famColor(PT.famKeyOf(s)).c};`:''; return `<div class="card pt-card" data-row="${s.id}" ${wk?'':`data-state="${ptState(ptEntry(session,s.id)).k}"`} style="padding:12px 14px;display:flex;flex-direction:column;gap:9px;${edge}">${wk ? this._rowHTMLWeekend(s, L, wk.sat, wk.sun, monthKeys) : this._rowHTML(s, L, session, monthKeys, sat)}</div>`; };
+    const cardOf = s => { const L=s.level, k=famKey(s), edge=!famSel?`border-inline-start:6px solid ${famColor(PT.famKeyOf(s)).c};`:''; return `<div class="card pt-card" data-row="${s.id}" ${wk?'':`data-state="${ptState(ptEntry(session,s.id)).k}"`} style="padding:12px 14px;display:flex;flex-direction:column;gap:9px;${edge}">${wk ? this._rowHTMLWeekend(s, L, wk.sat, wk.sun, monthKeys) : this._rowHTML(s, L, session, monthKeys, sat)}</div>`; };
     const sectH = (label,n) => `<div class="sect"><span dir="auto">${esc(label)}</span><span class="rule"></span><span style="font-family:var(--f-mono);font-size:12px;color:var(--ink3);font-weight:400">${n}</span></div>`;
     let bodyHTML = '';
     if(famSel){
       bodyHTML = this._famHeaderHTML(famSel, monthKeys) + `<div class="grid g2">${shown.map(cardOf).join('')}</div>`;
     } else if(this._ptSort==='family'){
-      const m={}; shown.forEach(s=>{ const k=PT.famKeyOf(s); (m[k]=m[k]||{label:famKey(s)||'',members:[]}).members.push(s); });
+      const m={}; shown.forEach(s=>{ const k=PT.famKeyOf(s); (m[k]=m[k]||{label:famKey(s)||ptFirst(s),members:[]}).members.push(s); });
       const arr=Object.values(m); arr.forEach(g=>g.members.sort((a,b)=>LEVELS.indexOf(b.level)-LEVELS.indexOf(a.level)));
-      const multi=arr.filter(g=>g.label&&g.members.length>1).sort((a,b)=>a.label.localeCompare(b.label,'ar'));
-      const rest=arr.filter(g=>!(g.label&&g.members.length>1)).flatMap(g=>g.members);
-      bodyHTML = multi.map(g=>this._famFrameHTML(g,cardOf)).join('') + (rest.length? sectH(multi.length?'Other students':'Students',rest.length)+`<div class="grid g2">${rest.map(cardOf).join('')}</div>`:'');
+      const byLabel=(a,b)=>a.label.localeCompare(b.label,'ar');
+      const multi=arr.filter(g=>g.members.length>1).sort(byLabel), singles=arr.filter(g=>g.members.length<2).sort(byLabel);
+      bodyHTML = multi.concat(singles).map(g=>this._famFrameHTML(g,cardOf)).join('');
     } else {
       bodyHTML = LEVELS.map(L=>{ const g=levelGroups[L]; if(!g.length) return '';
         return `<div class="sect">${L} — ${LEVEL_SUB[L]}<span class="rule"></span><span style="font-family:var(--f-mono);font-size:12px;color:var(--ink3);font-weight:400">${g.length}</span></div>
