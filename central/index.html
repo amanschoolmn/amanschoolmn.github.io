@@ -1363,7 +1363,7 @@ a,button,input,select,textarea,[data-go],label{touch-action:manipulation;-webkit
       <h1>AMAN Central<span class="ar">المدرسة النورية</span></h1>
     </div>
     <nav class="nav" id="nav"></nav>
-    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 126<span id="foot-count" hidden>0</span></div>
+    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 127<span id="foot-count" hidden>0</span></div>
   </aside>
   <nav id="tabbar" aria-label="Quick navigation"><a href="#/dashboard" data-tb="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>Home</a><a href="#/students" data-tb="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.5-6 7-6s6.2 2 7 6"/></svg>Students</a><a href="#" data-tb="classmode" id="tbClass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></svg>Class Mode</a><a href="#/posupdate" data-tb="posupdate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>Quick update</a><a href="#" data-tb="more" id="tbMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</a></nav>
 
@@ -14413,6 +14413,7 @@ const CALLS={
   .cl-body{position:relative}.cl-hr{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
   .cl-win{position:absolute;left:0;right:0;background:color-mix(in srgb,var(--green) 6%,transparent)}
   .cl-no{position:absolute;left:0;right:0;pointer-events:none;background:repeating-linear-gradient(135deg,rgba(110,100,80,.20) 0 5px,rgba(110,100,80,.07) 5px 10px);border-top:1px dashed rgba(110,100,80,.5);border-bottom:1px dashed rgba(110,100,80,.5);overflow:hidden}.cl-no span{display:block;font-size:10px;font-weight:700;color:var(--ink2);padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cl-head{position:relative}.cl-dfill{position:absolute;right:3px;top:4px;width:36px;height:36px;border-radius:12px;border:1.5px solid var(--line2);background:var(--surface);cursor:pointer;font-size:15px;padding:0;line-height:1}.cl-dfill:active{background:var(--green)}
   .cl-blk{position:absolute;left:3px;right:3px;border-radius:10px;padding:4px 8px 4px 12px;cursor:grab;touch-action:none;overflow:hidden;border:1.6px solid var(--fc);background:var(--ft);box-sizing:border-box;user-select:none}
   .cl-blk:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--fc)}
   .cl-blk b{display:block;font-size:14px;line-height:1.2}.cl-blk small{font-size:10.5px;color:var(--ink3)}.cl-blk.bad{outline:2px solid var(--bad)}
@@ -14437,12 +14438,12 @@ const CALLS={
     const H=(hi-lo)*P+14, hrs=[]; for(let m=lo;m<=hi;m+=60) hrs.push(m);
     const un=fams.filter(f=>!c.slots[f.key]);
     const cols=days.map(d=>{ const L=CALLS.daySlots(d), w=c.win[d];
-      return `<div class="cl-col" data-cldow="${d}"><div class="cl-head">${CALLS.DOW[d].slice(0,3)}<small>${L.length?L.length+' famil'+(L.length>1?'ies':'y'):'open'}</small></div><div class="cl-body" style="height:${H}px">${hrs.map(m=>`<div class="cl-hr" style="top:${(m-lo)*P}px"></div>`).join('')}${w?`<div class="cl-win" style="top:${(CALLS.m(w[0])-lo)*P}px;height:${(CALLS.m(w[1])-CALLS.m(w[0]))*P}px"></div>`:''}${CALLS.noHTML(d,lo,hi,P)}
+      return `<div class="cl-col" data-cldow="${d}"><div class="cl-head">${CALLS.DOW[d].slice(0,3)}<small>${L.length?L.length+' famil'+(L.length>1?'ies':'y'):'open'}</small>${un.length&&w?`<button class="cl-dfill" data-cldfill="${d}" aria-label="Auto-fill ${CALLS.DOW[d]}" title="Auto-fill ${CALLS.DOW[d]}">✨</button>`:''}</div><div class="cl-body" style="height:${H}px">${hrs.map(m=>`<div class="cl-hr" style="top:${(m-lo)*P}px"></div>`).join('')}${w?`<div class="cl-win" style="top:${(CALLS.m(w[0])-lo)*P}px;height:${(CALLS.m(w[1])-CALLS.m(w[0]))*P}px"></div>`:''}${CALLS.noHTML(d,lo,hi,P)}
       ${L.map(x=>{ const fc=famColor(x.f.key); return `<div class="cl-blk ${CALLS.overlap(d,x.f.key)?'bad':''}" data-clblk="${esc(x.f.key)}" style="--fc:${fc.c};--ft:${fc.t};top:${(x.a-lo)*P}px;height:${Math.max(42,(x.b-x.a)*P-3)}px"><b dir="auto"><bdi>${esc(x.f.label)}</bdi></b><small>${CALLS.t12(x.a)}–${CALLS.t12(x.b)} · ${x.f.members.length} ${x.f.members.length>1?'children':'child'}</small></div>`; }).join('')}</div></div>`; }).join('');
     return `<div class="cl-board"><div class="cl-axis"><div class="cl-head" style="border-right:0">&nbsp;</div><div style="position:relative;height:${H}px">${hrs.map(m=>`<span style="top:${(m-lo)*P}px">${CALLS.t12(m)}</span>`).join('')}</div></div>${cols}</div>
       <div class="card" style="margin-top:12px;padding:14px"><div style="font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)">Not scheduled · ${un.length} ${un.length===1?'family':'families'}</div>
       <div class="cl-tray">${un.length?un.map(f=>{ const fc=famColor(f.key); return `<button class="cl-chip ${CALLS.sel===f.key?'on':''}" data-clsel="${esc(f.key)}" style="--fc:${fc.c};--ft:${fc.t}"><bdi>${esc(f.label)}</bdi><i>${f.members.length*CALLS.cfg().per} min</i></button>`; }).join(''):'<span style="color:var(--ink3);font-size:13px">Everyone has a time. 🎉</span>'}</div>
-      <div style="font-size:12.5px;color:var(--ink3);margin-top:10px">${CALLS.sel?'<b style="color:var(--green)">Now tap a day column where you want this family.</b>':'Tap a family, then tap a day. Drag a block to move it. Tap a block to edit, text or call. Hatched areas are blocked (prayer, work).'}</div></div>`; },
+      <div style="font-size:12.5px;color:var(--ink3);margin-top:10px">${CALLS.sel?'<b style="color:var(--green)">Now tap a day column where you want this family.</b>':'Tap a family, then tap a day, or tap ✨ on a day to fill it with everyone not yet scheduled. Drag a block to move it. Tap a block to edit, text or call. Hatched areas are blocked (prayer, work).'}</div></div>`; },
   dayHTML(){ const c=CALLS.cfg(), d=CALLS.day, L=CALLS.daySlots(d), isToday=d===new Date().getDay();
     const kids=L.reduce((a,x)=>a+x.f.members.length,0), mins=L.reduce((a,x)=>a+(x.b-x.a),0), dt=new Date(); dt.setDate(dt.getDate()+((d-dt.getDay()+7)%7));
     const chips=CALLS.ORDER.map(k=>`<button class="pq-chip ${k===d?'on':''}" data-clday="${k}" style="min-height:40px;padding:0 14px;border-radius:99px;border:1.5px solid ${k===d?'var(--green)':'var(--line2)'};background:${k===d?'var(--green)':'var(--surface)'};color:${k===d?'#fff':'var(--ink)'};font-weight:700;font-size:13px;cursor:pointer">${CALLS.DOW[k].slice(0,3)}${CALLS.daySlots(k).length?` · ${CALLS.daySlots(k).length}`:''}</button>`).join('');
@@ -14461,7 +14462,8 @@ const CALLS={
     const au=$('#clAuto',v); if(au) au.onclick=()=>CALLS.autofill(v);
     $$('[data-clcall]',v).forEach(b=>b.onclick=()=>CALLS.live(b.dataset.clcall,v));
     $$('[data-clsel]',v).forEach(b=>b.onclick=()=>{ CALLS.sel=CALLS.sel===b.dataset.clsel?'':b.dataset.clsel; CALLS.render(v); });
-    $$('.cl-col',v).forEach(col=>col.addEventListener('click',e=>{ if(!CALLS.sel||e.target.closest('.cl-blk')) return; const body=col.querySelector('.cl-body'), y=e.clientY-body.getBoundingClientRect().top; if(y<0) return; const min=CALLS._lo+Math.round(y/CALLS.PXM/5)*5; CALLS.place(CALLS.sel,+col.dataset.cldow,min); CALLS.sel=''; CALLS.render(v); }));
+    $$('[data-cldfill]',v).forEach(b=>b.onclick=e=>{ e.stopPropagation(); CALLS.sel=''; CALLS.autofill(v,+b.dataset.cldfill); });
+    $$('.cl-col',v).forEach(col=>col.addEventListener('click',e=>{ if(!CALLS.sel||e.target.closest('.cl-blk,.cl-dfill')) return; const body=col.querySelector('.cl-body'), y=e.clientY-body.getBoundingClientRect().top; if(y<0) return; const min=CALLS._lo+Math.round(y/CALLS.PXM/5)*5; CALLS.place(CALLS.sel,+col.dataset.cldow,min); CALLS.sel=''; CALLS.render(v); }));
     $$('.cl-blk',v).forEach(b=>CALLS.drag(b,v)); },
   place(key,dow,min){ const c=CALLS.cfg(), old=c.slots[key]||{}; c.slots[key]=Object.assign({},old,{dow,start:CALLS.hm(min)}); DB.save(); const f=CALLS.fams().find(x=>x.key===key); if(f){ const h=CALLS.hit(dow,min,min+CALLS.need(f)); if(h.length) toast('Heads up: this overlaps '+h.map(k=>k.label).join(', ')); } },
   drag(b,v){ let st=null, moved=false; const key=b.dataset.clblk;
@@ -14513,7 +14515,8 @@ const CALLS={
       $('#clX',sh).onclick=()=>CALLS.close(o);
       $('#clOk',sh).onclick=()=>{ grab(); const w={}; Object.keys(S.win).forEach(d=>{ const a=S.win[d]; if(CALLS.m(a[1])>CALLS.m(a[0])) w[d]=a; }); c.per=S.per; c.win=w; c.salah=S.salah; c.blocks=S.blocks.filter(b=>(b.label||'').trim()).map(b=>Object.assign(b,{label:(b.label||'').trim()})); DB.save(); CALLS.close(o); CALLS.render(v); };
     }; draw(); },
-  autofill(v){ const c=CALLS.cfg(), un=CALLS.fams().filter(f=>!c.slots[f.key]).sort((a,b)=>b.members.length-a.members.length), days=CALLS.ORDER.filter(d=>c.win[d]);
+  autofill(v,only){ const c=CALLS.cfg(), un=CALLS.fams().filter(f=>!c.slots[f.key]).sort((a,b)=>b.members.length-a.members.length), days=CALLS.ORDER.filter(d=>c.win[d]&&(only==null||d===only));
+    if(only!=null&&!days.length){ toast(CALLS.DOW[only]+' has no open hours. Turn it on in Hours & blocked times.'); return; }
     if(!days.length){ toast('Set your open hours first'); return CALLS.settings(v); } if(!un.length){ toast('Everyone already has a time'); return; }
     const busyOf=d=>CALLS.daySlots(d).map(x=>[x.a-c.buf,x.b+c.buf]).concat(CALLS.blocksFor(d).map(k=>[k.a,k.b])), load=d=>CALLS.daySlots(d).reduce((a,x)=>a+x.b-x.a,0);
     const find=(d,need)=>{ const w=c.win[d], lo=CALLS.m(w[0]), hi=CALLS.m(w[1]), B=busyOf(d); for(let t=lo;t+need<=hi;t+=5){ if(!B.some(i=>t<i[1]&&i[0]<t+need)) return t; } return null; };
@@ -14521,7 +14524,7 @@ const CALLS={
     un.forEach(f=>{ const need=CALLS.need(f); let pick=null; const cand=wk.map(d=>({d,t:find(d,need)})).filter(x=>x.t!=null).sort((a,b)=>load(a.d)-load(b.d));
       if(cand.length) pick=cand[0]; else for(const d of rest){ const t=find(d,need); if(t!=null){ pick={d,t}; break; } }
       if(pick){ c.slots[f.key]={dow:pick.d,start:CALLS.hm(pick.t)}; placed++; } else left++; });
-    DB.save(); CALLS.render(v); toast(placed+' scheduled (weekends first)'+(left?` · ${left} did not fit, add more hours`:'')); },
+    DB.save(); CALLS.render(v); toast(only!=null?(placed+' added to '+CALLS.DOW[only]+(left?` · ${left} did not fit`:'')):(placed+' scheduled (weekends first)'+(left?` · ${left} did not fit, add more hours`:''))); },
   /* ---- v125: share the schedule to the family group chat (poster image / PDF / text) ---- */
   shareOpts:{mode:'image',photos:true,first:true,phones:false,week:true},
   shareData(o){ const c=CALLS.cfg(), days=o.week?CALLS.ORDER:[CALLS.day]; const out=[];
@@ -14530,6 +14533,7 @@ const CALLS={
     return 'Call & Pass times · AMAN\n'+c.per+' min per student\n\n'+D.map(x=>CALLS.DOW[x.d].toUpperCase()+'\n'+x.L.map(y=>CALLS.t12(y.a)+'–'+CALLS.t12(y.b)+'  '+y.f.label+' ('+y.f.members.map(m=>o.first?ptFirst(m):m.name).join(', ')+')'+(o.phones&&CALLS.phone(y.f)?' · '+CALLS.phone(y.f):'')).join('\n')).join('\n\n')+'\n\nPlease be ready with your Qurʼān. Reply here if you need another time.'; },
   loadImg(src){ return new Promise(res=>{ if(!src) return res(null); const im=new Image(); im.onload=()=>res(im); im.onerror=()=>res(null); im.src=src; }); },
   async poster(o){ const c=CALLS.cfg(), D=CALLS.shareData(o), W=1080, M=36, S=2.5;
+    try{ await (typeof AMAN_ASSETS_READY!=='undefined'?AMAN_ASSETS_READY:null); }catch(e){} const logo=await CALLS.loadImg((typeof AMAN_ASSET!=='undefined')&&(AMAN_ASSET.crest||AMAN_ASSET.badge||AMAN_ASSET.certLogo));
     try{ await Promise.all(['700 30px "Playfair Display"','400 40px Amiri','700 24px Inter'].map(f=>document.fonts.load(f))); }catch(e){}
     const rowH=o.phones?176:160, dayH=64, headH=250, footH=170;
     const cv=document.createElement('canvas'); cv.width=W;
@@ -14538,6 +14542,7 @@ const CALLS={
     g.fillStyle='#fffdf6'; g.fillRect(0,0,W,H);
     g.fillStyle='#1f4a37'; g.fillRect(0,0,W,headH-30); rr(0,headH-70,W,70,0); g.fill();
     g.textBaseline='alphabetic'; g.textAlign='left'; g.fillStyle='#d9ac54'; g.font='700 24px Inter, sans-serif'; if('letterSpacing' in g) g.letterSpacing='4px'; g.fillText('AL-MADRASATU AN-NURIYYAH',M+6,70); if('letterSpacing' in g) g.letterSpacing='0px';
+    if(logo){ const L=176, k=Math.min(L/logo.width,L/logo.height), lw=logo.width*k, lh=logo.height*k; g.drawImage(logo,W-M-L/2-lw/2,34+(L-lh)/2,lw,lh); }
     g.fillStyle='#f3e6c4'; g.font='700 74px "Playfair Display", Georgia, serif'; g.fillText('Call & Pass times',M+6,152);
     const dts=D.length?D.map(x=>x.d):[]; const now=new Date(); const mon=new Date(now); mon.setDate(now.getDate()+(now.getDay()===0?1:now.getDay()===6?2:-(now.getDay()-1))); const ds=o.week?'Week of '+mon.toLocaleDateString('en-US',{month:'short',day:'numeric'}):CALLS.DOW[CALLS.day];
     g.fillStyle='rgba(255,255,255,.8)'; g.font='500 30px Inter, sans-serif'; g.fillText(ds+' · '+c.per+' min per student',M+6,206);
