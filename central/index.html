@@ -1363,7 +1363,7 @@ a,button,input,select,textarea,[data-go],label{touch-action:manipulation;-webkit
       <h1>AMAN Central<span class="ar">المدرسة النورية</span></h1>
     </div>
     <nav class="nav" id="nav"></nav>
-    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 125<span id="foot-count" hidden>0</span></div>
+    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 126<span id="foot-count" hidden>0</span></div>
   </aside>
   <nav id="tabbar" aria-label="Quick navigation"><a href="#/dashboard" data-tb="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>Home</a><a href="#/students" data-tb="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.5-6 7-6s6.2 2 7 6"/></svg>Students</a><a href="#" data-tb="classmode" id="tbClass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></svg>Class Mode</a><a href="#/posupdate" data-tb="posupdate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>Quick update</a><a href="#" data-tb="more" id="tbMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</a></nav>
 
@@ -14370,8 +14370,27 @@ function famColor(key){
   return {c, t:`color-mix(in srgb,${c} 13%,var(--surface))`, t2:`color-mix(in srgb,${c} 22%,var(--surface))`};
 }
 const CALLS={
-  DOW:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], ORDER:[1,2,3,4,5,6,0], PXM:2, sel:'', tab:'', day:null, _tm:null,
-  cfg(){ const st=DB.data.settings; const c=st.calls=st.calls||{}; if(!c.per) c.per=20; if(c.buf==null) c.buf=5; if(!c.win) c.win={1:['18:00','21:00'],2:['18:00','21:00'],3:['18:00','21:00'],4:['18:00','21:00']}; if(!c.slots) c.slots={}; return c; },
+  DOW:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], ORDER:[6,0,1,2,3,4,5], PXM:2, sel:'', tab:'', day:null, _tm:null,
+  cfg(){ const st=DB.data.settings; const c=st.calls=st.calls||{}; if(!c.per) c.per=20; if(c.buf==null) c.buf=5; if(!c.slots) c.slots={};
+    if(!c.v126){ const old=c.win&&Object.keys(c.win).length===4&&[1,2,3,4].every(d=>c.win[d]&&c.win[d][0]==='18:00'&&c.win[d][1]==='21:00'); if(!c.win||old) c.win={}; const D=CALLS.DEFWIN(); Object.keys(D).forEach(d=>{ if(!c.win[d]) c.win[d]=D[d]; }); c.v126=1; }
+    if(!c.salah) c.salah={on:{fajr:1,dhuhr:1,asr:1,maghrib:1,isha:1},len:30,jum:90};
+    if(!c.blocks) c.blocks=[{id:'work',label:'Work',days:[1,2,3,4,5],start:'08:00',end:'17:00'}]; return c; },
+  DEFWIN(){ const w={6:['09:00','20:00'],0:['09:00','20:00']}; [1,2,3,4,5].forEach(d=>w[d]=['17:30','21:00']); return w; },
+  /* prayer times for Coon Rapids, MN (ISNA: Fajr and Isha at 15 degrees, standard Asr) - minutes after midnight, local clock */
+  salahTimes(dt){ const lat=45.12, lon=-93.29, r=Math.PI/180, tz=(()=>{ try{ const t=new Date(Date.UTC(dt.getFullYear(),dt.getMonth(),dt.getDate(),18)), P={}; new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(t).forEach(x=>P[x.type]=+x.value); return (Date.UTC(P.year,P.month-1,P.day,P.hour,P.minute)-t.getTime())/36e5; }catch(e){ return -dt.getTimezoneOffset()/60; } })(), fix=(x,n)=>((x%n)+n)%n;
+    const jd=Date.UTC(dt.getFullYear(),dt.getMonth(),dt.getDate())/864e5+2440587.5-lon/360+.5, D=jd-2451545, g=fix(357.529+.98560028*D,360), q=fix(280.459+.98564736*D,360), L=fix(q+1.915*Math.sin(g*r)+.02*Math.sin(2*g*r),360), e=23.439-3.6e-7*D;
+    const RA=fix(Math.atan2(Math.cos(e*r)*Math.sin(L*r),Math.cos(L*r))/r/15,24), dec=Math.asin(Math.sin(e*r)*Math.sin(L*r))/r; let eq=q/15-RA; eq=fix(eq+12,24)-12;
+    const noon=12-eq-lon/15+tz, ang=a=>Math.acos((-Math.sin(a*r)-Math.sin(dec*r)*Math.sin(lat*r))/(Math.cos(dec*r)*Math.cos(lat*r)))/r/15;
+    const asrA=Math.atan(1/(1+Math.tan(Math.abs(lat-dec)*r)))/r, asr=Math.acos((Math.sin(asrA*r)-Math.sin(lat*r)*Math.sin(dec*r))/(Math.cos(lat*r)*Math.cos(dec*r)))/r/15, M=h=>Math.round(h*60);
+    return {fajr:M(noon-ang(15)), sunrise:M(noon-ang(.833)), dhuhr:M(noon)+1, asr:M(noon+asr), maghrib:M(noon+ang(.833))+1, isha:M(noon+ang(15))}; },
+  dateFor(dow){ const d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+((dow-d.getDay()+7)%7)); return d; },
+  blocksFor(dow){ const c=CALLS.cfg(), out=[], T=CALLS.salahTimes(CALLS.dateFor(dow)), N={fajr:'Fajr',dhuhr:'Dhuhr',asr:'Asr',maghrib:'Maghrib',isha:'Isha'};
+    Object.keys(N).forEach(k=>{ if(!c.salah.on[k]||isNaN(T[k])) return; const jum=k==='dhuhr'&&dow===5, len=jum?(c.salah.jum||90):(c.salah.len||30); out.push({a:T[k],b:T[k]+len,label:jum?'Jumuʿah':N[k],icon:'🕌',kind:'salah'}); });
+    (c.blocks||[]).forEach(b=>{ if((b.days||[]).includes(dow)&&b.start&&b.end&&CALLS.m(b.end)>CALLS.m(b.start)) out.push({a:CALLS.m(b.start),b:CALLS.m(b.end),label:b.label||'Blocked',icon:/work|job|shift/i.test(b.label||'')?'💼':'⛔',kind:'custom'}); });
+    return out.sort((x,y)=>x.a-y.a); },
+  hit(dow,a,b){ return CALLS.blocksFor(dow).filter(k=>k.a<b&&a<k.b); },
+  noHTML(d,lo,hi,P){ return CALLS.blocksFor(d).filter(k=>k.b>lo&&k.a<hi).map(k=>{ const a=Math.max(k.a,lo), b=Math.min(k.b,hi); return `<div class="cl-no" title="${esc(k.label)}" style="top:${(a-lo)*P}px;height:${Math.max(16,(b-a)*P)}px"><span>${k.icon} ${esc(k.label)}</span></div>`; }).join(''); },
+  dayBlocksHTML(d){ const w=CALLS.cfg().win[d]; const L=CALLS.blocksFor(d).filter(k=>!w||(k.b>CALLS.m(w[0])&&k.a<CALLS.m(w[1]))); if(!L.length) return ''; return `<div style="font-size:12.5px;color:var(--ink3);margin:2px 0 10px;line-height:1.7"><b style="letter-spacing:.08em;font-size:10.5px">BLOCKED</b> &nbsp;${L.map(k=>`<span style="white-space:nowrap;margin-inline-end:10px">${k.icon} ${esc(k.label)} ${CALLS.t12(k.a)}–${CALLS.t12(k.b)}</span>`).join('')}</div>`; },
   m(hm){ const p=String(hm||'0:0').split(':'); return (+p[0])*60+(+p[1]||0); },
   hm(min){ min=Math.max(0,Math.round(min)); return String(Math.floor(min/60)).padStart(2,'0')+':'+String(min%60).padStart(2,'0'); },
   t12(min){ return fmtTime(CALLS.hm(min)).replace(' AM','am').replace(' PM','pm').replace(':00',''); },
@@ -14381,7 +14400,7 @@ const CALLS={
   parent(f){ return f.members.map(m=>AI2.stuParent(m)).find(Boolean)||''; },
   names(f){ const n=f.members.map(ptFirst); return n.length>1?n.slice(0,-1).join(', ')+' and '+n[n.length-1]:n[0]; },
   daySlots(dow){ const c=CALLS.cfg(), all=CALLS.fams(); return all.filter(f=>c.slots[f.key]&&c.slots[f.key].dow===dow).map(f=>({f,s:c.slots[f.key],a:CALLS.m(c.slots[f.key].start),b:CALLS.m(c.slots[f.key].start)+CALLS.need(f)})).sort((x,y)=>x.a-y.a); },
-  overlap(dow,key){ const L=CALLS.daySlots(dow); const me=L.find(x=>x.f.key===key); return me? L.some(o=>o!==me&&o.a<me.b&&me.a<o.b) : false; },
+  overlap(dow,key){ const L=CALLS.daySlots(dow); const me=L.find(x=>x.f.key===key); return me? (L.some(o=>o!==me&&o.a<me.b&&me.a<o.b)||CALLS.hit(dow,me.a,me.b).length>0) : false; },
   style(){ if(document.getElementById('cl-style')) return; const st=document.createElement('style'); st.id='cl-style'; st.textContent=`
   .cl-tabs{display:inline-flex;background:var(--surface2);border-radius:14px;padding:4px;gap:2px}.cl-tabs button{border:0;background:transparent;padding:9px 18px;border-radius:11px;font-weight:700;font-size:13px;color:var(--ink3);cursor:pointer;min-height:40px}.cl-tabs button.on{background:var(--green);color:#fff}
   .cl-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 12px}
@@ -14393,6 +14412,7 @@ const CALLS={
   .cl-head small{font-weight:500;color:var(--ink3);font-size:10.5px}
   .cl-body{position:relative}.cl-hr{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
   .cl-win{position:absolute;left:0;right:0;background:color-mix(in srgb,var(--green) 6%,transparent)}
+  .cl-no{position:absolute;left:0;right:0;pointer-events:none;background:repeating-linear-gradient(135deg,rgba(110,100,80,.20) 0 5px,rgba(110,100,80,.07) 5px 10px);border-top:1px dashed rgba(110,100,80,.5);border-bottom:1px dashed rgba(110,100,80,.5);overflow:hidden}.cl-no span{display:block;font-size:10px;font-weight:700;color:var(--ink2);padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .cl-blk{position:absolute;left:3px;right:3px;border-radius:10px;padding:4px 8px 4px 12px;cursor:grab;touch-action:none;overflow:hidden;border:1.6px solid var(--fc);background:var(--ft);box-sizing:border-box;user-select:none}
   .cl-blk:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--fc)}
   .cl-blk b{display:block;font-size:14px;line-height:1.2}.cl-blk small{font-size:10.5px;color:var(--ink3)}.cl-blk.bad{outline:2px solid var(--bad)}
@@ -14417,12 +14437,12 @@ const CALLS={
     const H=(hi-lo)*P+14, hrs=[]; for(let m=lo;m<=hi;m+=60) hrs.push(m);
     const un=fams.filter(f=>!c.slots[f.key]);
     const cols=days.map(d=>{ const L=CALLS.daySlots(d), w=c.win[d];
-      return `<div class="cl-col" data-cldow="${d}"><div class="cl-head">${CALLS.DOW[d].slice(0,3)}<small>${L.length?L.length+' famil'+(L.length>1?'ies':'y'):'open'}</small></div><div class="cl-body" style="height:${H}px">${hrs.map(m=>`<div class="cl-hr" style="top:${(m-lo)*P}px"></div>`).join('')}${w?`<div class="cl-win" style="top:${(CALLS.m(w[0])-lo)*P}px;height:${(CALLS.m(w[1])-CALLS.m(w[0]))*P}px"></div>`:''}
+      return `<div class="cl-col" data-cldow="${d}"><div class="cl-head">${CALLS.DOW[d].slice(0,3)}<small>${L.length?L.length+' famil'+(L.length>1?'ies':'y'):'open'}</small></div><div class="cl-body" style="height:${H}px">${hrs.map(m=>`<div class="cl-hr" style="top:${(m-lo)*P}px"></div>`).join('')}${w?`<div class="cl-win" style="top:${(CALLS.m(w[0])-lo)*P}px;height:${(CALLS.m(w[1])-CALLS.m(w[0]))*P}px"></div>`:''}${CALLS.noHTML(d,lo,hi,P)}
       ${L.map(x=>{ const fc=famColor(x.f.key); return `<div class="cl-blk ${CALLS.overlap(d,x.f.key)?'bad':''}" data-clblk="${esc(x.f.key)}" style="--fc:${fc.c};--ft:${fc.t};top:${(x.a-lo)*P}px;height:${Math.max(42,(x.b-x.a)*P-3)}px"><b dir="auto"><bdi>${esc(x.f.label)}</bdi></b><small>${CALLS.t12(x.a)}–${CALLS.t12(x.b)} · ${x.f.members.length} ${x.f.members.length>1?'children':'child'}</small></div>`; }).join('')}</div></div>`; }).join('');
     return `<div class="cl-board"><div class="cl-axis"><div class="cl-head" style="border-right:0">&nbsp;</div><div style="position:relative;height:${H}px">${hrs.map(m=>`<span style="top:${(m-lo)*P}px">${CALLS.t12(m)}</span>`).join('')}</div></div>${cols}</div>
       <div class="card" style="margin-top:12px;padding:14px"><div style="font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)">Not scheduled · ${un.length} ${un.length===1?'family':'families'}</div>
       <div class="cl-tray">${un.length?un.map(f=>{ const fc=famColor(f.key); return `<button class="cl-chip ${CALLS.sel===f.key?'on':''}" data-clsel="${esc(f.key)}" style="--fc:${fc.c};--ft:${fc.t}"><bdi>${esc(f.label)}</bdi><i>${f.members.length*CALLS.cfg().per} min</i></button>`; }).join(''):'<span style="color:var(--ink3);font-size:13px">Everyone has a time. 🎉</span>'}</div>
-      <div style="font-size:12.5px;color:var(--ink3);margin-top:10px">${CALLS.sel?'<b style="color:var(--green)">Now tap a day column where you want this family.</b>':'Tap a family, then tap a day. Drag a block to move it. Tap a block to edit, text or call.'}</div></div>`; },
+      <div style="font-size:12.5px;color:var(--ink3);margin-top:10px">${CALLS.sel?'<b style="color:var(--green)">Now tap a day column where you want this family.</b>':'Tap a family, then tap a day. Drag a block to move it. Tap a block to edit, text or call. Hatched areas are blocked (prayer, work).'}</div></div>`; },
   dayHTML(){ const c=CALLS.cfg(), d=CALLS.day, L=CALLS.daySlots(d), isToday=d===new Date().getDay();
     const kids=L.reduce((a,x)=>a+x.f.members.length,0), mins=L.reduce((a,x)=>a+(x.b-x.a),0), dt=new Date(); dt.setDate(dt.getDate()+((d-dt.getDay()+7)%7));
     const chips=CALLS.ORDER.map(k=>`<button class="pq-chip ${k===d?'on':''}" data-clday="${k}" style="min-height:40px;padding:0 14px;border-radius:99px;border:1.5px solid ${k===d?'var(--green)':'var(--line2)'};background:${k===d?'var(--green)':'var(--surface)'};color:${k===d?'#fff':'var(--ink)'};font-weight:700;font-size:13px;cursor:pointer">${CALLS.DOW[k].slice(0,3)}${CALLS.daySlots(k).length?` · ${CALLS.daySlots(k).length}`:''}</button>`).join('');
@@ -14434,7 +14454,7 @@ const CALLS={
       <button class="cl-btn p" data-clcall="${esc(x.f.key)}" style="background:${fc.c};border-color:${fc.c}">${ph?'📞':'▶'} Call</button></div>`; }).join('');
     return `<div style="border-radius:20px;background:linear-gradient(140deg,#163c2b,#2a5c43);color:#fff;padding:14px 18px"><div style="font-size:10px;font-weight:700;letter-spacing:.12em;color:#d9ac54">${isToday?'TONIGHT':CALLS.DOW[d].toUpperCase()} · ${CALLS.DOW[d].toUpperCase().slice(0,3)} ${dt.toLocaleDateString('en-US',{month:'short',day:'numeric'}).toUpperCase()}</div><div style="font-weight:700;font-size:16px;margin-top:4px">${L.length} ${L.length===1?'family':'families'} · ${kids} students · about ${mins>=60?Math.floor(mins/60)+' h ':''}${mins%60?(mins%60)+' min':''}</div></div>
       <div class="cl-bar" style="margin-top:12px;gap:6px">${chips}</div>
-      <div style="display:flex;flex-direction:column;gap:9px">${rows||`<div class="empty"><p>Nobody is scheduled for ${CALLS.DOW[d]}. Open the Week board to give families a time.</p></div>`}</div>`; },
+      ${CALLS.dayBlocksHTML(d)}<div style="display:flex;flex-direction:column;gap:9px">${rows||`<div class="empty"><p>Nobody is scheduled for ${CALLS.DOW[d]}. Open the Week board to give families a time.</p></div>`}</div>`; },
   wire(v){ $$('[data-cltab]',v).forEach(b=>b.onclick=()=>{ CALLS.tab=b.dataset.cltab; CALLS.render(v); });
     $$('[data-clday]',v).forEach(b=>b.onclick=()=>{ CALLS.day=+b.dataset.clday; CALLS.render(v); });
     const set=$('#clSet',v); if(set) set.onclick=()=>CALLS.settings(v); const shb=$('#clShareBtn',v); if(shb) shb.onclick=()=>CALLS.shareSheet(v);
@@ -14443,7 +14463,7 @@ const CALLS={
     $$('[data-clsel]',v).forEach(b=>b.onclick=()=>{ CALLS.sel=CALLS.sel===b.dataset.clsel?'':b.dataset.clsel; CALLS.render(v); });
     $$('.cl-col',v).forEach(col=>col.addEventListener('click',e=>{ if(!CALLS.sel||e.target.closest('.cl-blk')) return; const body=col.querySelector('.cl-body'), y=e.clientY-body.getBoundingClientRect().top; if(y<0) return; const min=CALLS._lo+Math.round(y/CALLS.PXM/5)*5; CALLS.place(CALLS.sel,+col.dataset.cldow,min); CALLS.sel=''; CALLS.render(v); }));
     $$('.cl-blk',v).forEach(b=>CALLS.drag(b,v)); },
-  place(key,dow,min){ const c=CALLS.cfg(), old=c.slots[key]||{}; c.slots[key]=Object.assign({},old,{dow,start:CALLS.hm(min)}); DB.save(); },
+  place(key,dow,min){ const c=CALLS.cfg(), old=c.slots[key]||{}; c.slots[key]=Object.assign({},old,{dow,start:CALLS.hm(min)}); DB.save(); const f=CALLS.fams().find(x=>x.key===key); if(f){ const h=CALLS.hit(dow,min,min+CALLS.need(f)); if(h.length) toast('Heads up: this overlaps '+h.map(k=>k.label).join(', ')); } },
   drag(b,v){ let st=null, moved=false; const key=b.dataset.clblk;
     b.addEventListener('pointerdown',e=>{ if(e.button) return; CALLS._dragged=false; st={x:e.clientX,y:e.clientY}; moved=false; try{ b.setPointerCapture(e.pointerId); }catch(_){} });
     b.addEventListener('pointermove',e=>{ if(!st) return; const dx=e.clientX-st.x, dy=e.clientY-st.y; if(!moved&&Math.hypot(dx,dy)>8) moved=true; if(moved){ b.style.transform=`translate(${dx}px,${dy}px)`; b.style.zIndex=30; b.style.opacity='.85'; } });
@@ -14463,24 +14483,45 @@ const CALLS={
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="cl-btn p" id="clOk">Save</button>${sm?`<a class="cl-btn" href="${esc(sm)}">💬 Text reminder</a>`:''}${ph?`<a class="cl-btn" href="tel:${ph}">📞 Call</a>`:''}<button class="cl-btn" id="clRm" style="color:var(--bad)">Remove time</button><button class="cl-btn" id="clX" style="margin-inline-start:auto">Close</button></div>${ph?'':'<div style="font-size:12px;color:var(--ink3);margin-top:8px">No parent phone on file for this family.</div>'}`);
     $('#clX',o).onclick=()=>CALLS.close(o); $('#clRm',o).onclick=()=>{ delete c.slots[key]; DB.save(); CALLS.close(o); CALLS.render(v); };
     $('#clOk',o).onclick=()=>{ s.dow=+$('#clD',o).value; s.start=$('#clS',o).value||s.start; s.per=+$('#clP',o).value; if(s.per===c.per) delete s.per; DB.save(); CALLS.close(o); CALLS.render(v); }; },
-  settings(v){ const c=CALLS.cfg();
-    const o=CALLS.ov(`<h3 style="margin:0 0 4px">Hours & minutes</h3><div style="font-size:13px;color:var(--ink3)">When you are free to call, and how long each student takes.</div>
-      <div style="margin-top:12px;font-weight:700;font-size:13px">Minutes per student</div><div style="display:flex;gap:8px;margin-top:6px">${[15,20].map(n=>`<button class="cl-btn ${c.per===n?'p':''}" data-clper="${n}">${n} min</button>`).join('')}</div>
-      <div style="margin-top:14px;font-weight:700;font-size:13px">Open hours</div><div id="clWin" style="display:flex;flex-direction:column;gap:8px;margin-top:6px">${CALLS.ORDER.map(d=>{ const w=c.win[d]; return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><label style="width:110px;font-size:14px;display:flex;gap:8px;align-items:center"><input type="checkbox" data-clwon="${d}" ${w?'checked':''} style="width:22px;height:22px"> ${CALLS.DOW[d]}</label><input type="time" step="900" data-clw0="${d}" value="${w?w[0]:'18:00'}" ${w?'':'disabled'}> <span>to</span> <input type="time" step="900" data-clw1="${d}" value="${w?w[1]:'21:00'}" ${w?'':'disabled'}></div>`; }).join('')}</div>
-      <div style="display:flex;gap:8px;margin-top:16px"><button class="cl-btn p" id="clOk">Save</button><button class="cl-btn" id="clX">Cancel</button></div>`);
-    let per=c.per; $$('[data-clper]',o).forEach(b=>b.onclick=()=>{ per=+b.dataset.clper; $$('[data-clper]',o).forEach(x=>x.classList.toggle('p',+x.dataset.clper===per)); });
-    $$('[data-clwon]',o).forEach(cb=>cb.onchange=()=>{ const d=cb.dataset.clwon; $(`[data-clw0="${d}"]`,o).disabled=$(`[data-clw1="${d}"]`,o).disabled=!cb.checked; });
-    $('#clX',o).onclick=()=>CALLS.close(o);
-    $('#clOk',o).onclick=()=>{ c.per=per; const w={}; CALLS.ORDER.forEach(d=>{ if($(`[data-clwon="${d}"]`,o).checked){ const a=$(`[data-clw0="${d}"]`,o).value, b=$(`[data-clw1="${d}"]`,o).value; if(a&&b&&CALLS.m(b)>CALLS.m(a)) w[d]=[a,b]; } }); c.win=w; DB.save(); CALLS.close(o); CALLS.render(v); }; },
+  settings(v){ const c=CALLS.cfg(), cp=x=>JSON.parse(JSON.stringify(x));
+    const S={per:c.per,win:cp(c.win),salah:cp(c.salah),blocks:cp(c.blocks),clr:false}, o=CALLS.ov(''), sh=o.firstElementChild, PR=[['fajr','Fajr'],['dhuhr','Dhuhr'],['asr','Asr'],['maghrib','Maghrib'],['isha','Isha']];
+    const grab=()=>{ const w={}; CALLS.ORDER.forEach(d=>{ const cb=$(`[data-clwon="${d}"]`,sh); if(cb&&cb.checked) w[d]=[$(`[data-clw0="${d}"]`,sh).value||'17:30',$(`[data-clw1="${d}"]`,sh).value||'21:00']; }); S.win=w;
+      S.blocks.forEach((b,i)=>{ const l=$(`[data-clbl="${i}"]`,sh); if(l){ b.label=l.value; b.start=$(`[data-clba="${i}"]`,sh).value||b.start; b.end=$(`[data-clbz="${i}"]`,sh).value||b.end; } });
+      const sl=$('#clSalLen',sh), jm=$('#clJum',sh); if(sl) S.salah.len=+sl.value; if(jm) S.salah.jum=+jm.value; };
+    const draw=()=>{ const T=CALLS.salahTimes(new Date()), lab=PR.map(([k,n])=>n+' '+CALLS.t12(T[k])).join(' · ');
+      sh.innerHTML=`<h3 style="margin:0 0 4px">Hours & blocked times</h3><div style="font-size:13px;color:var(--ink3)">When you are free to call, and the times that must stay empty.</div>
+      <div style="margin-top:12px;font-weight:700;font-size:13px">Minutes per student</div><div style="display:flex;gap:8px;margin-top:6px">${[15,20].map(n=>`<button class="cl-btn ${S.per===n?'p':''}" data-clper="${n}">${n} min</button>`).join('')}</div>
+      <div style="margin-top:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-weight:700;font-size:13px;flex:1">Open hours</span><button class="cl-btn" data-clq="we" style="min-height:38px;padding:0 12px">Weekends only</button><button class="cl-btn" data-clq="all" style="min-height:38px;padding:0 12px">Every day</button></div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">${CALLS.ORDER.map(d=>{ const w=S.win[d], D=CALLS.DEFWIN()[d]; return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><label style="width:110px;font-size:14px;display:flex;gap:8px;align-items:center"><input type="checkbox" data-clwon="${d}" ${w?'checked':''} style="width:22px;height:22px"> ${CALLS.DOW[d]}</label><input type="time" step="900" data-clw0="${d}" value="${w?w[0]:D[0]}" ${w?'':'disabled'}> <span>to</span> <input type="time" step="900" data-clw1="${d}" value="${w?w[1]:D[1]}" ${w?'':'disabled'}></div>`; }).join('')}</div>
+      <div style="margin-top:18px;font-weight:700;font-size:13px">🕌 Prayer times (kept empty)</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${PR.map(([k,n])=>`<button class="cl-btn ${S.salah.on[k]?'p':''}" data-clsal="${k}" aria-pressed="${!!S.salah.on[k]}" style="min-height:40px;padding:0 14px">${n}</button>`).join('')}</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:13px"><label>Block each prayer for <select id="clSalLen">${[20,30,45,60].map(n=>`<option ${n===S.salah.len?'selected':''}>${n}</option>`).join('')}</select> min</label><label>Jumuʿah (Friday) <select id="clJum">${[60,90,120].map(n=>`<option ${n===S.salah.jum?'selected':''}>${n}</option>`).join('')}</select> min</label></div>
+      <div style="font-size:12px;color:var(--ink3);margin-top:8px;line-height:1.5">Today: ${lab}. Worked out for Coon Rapids (ISNA method) and updated every day, so the blocks move with the seasons. Each block starts at the adhan.</div>
+      <div style="margin-top:18px;font-weight:700;font-size:13px">Other blocked times (work, family, errands)</div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px">${S.blocks.map((b,i)=>`<div style="border:1px solid var(--line);border-radius:14px;padding:10px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="text" data-clbl="${i}" value="${esc(b.label||'')}" placeholder="Name, e.g. Work" style="flex:1;min-width:120px;min-height:40px"><input type="time" step="900" data-clba="${i}" value="${b.start}"> <span>to</span> <input type="time" step="900" data-clbz="${i}" value="${b.end}"><button class="cl-btn" data-clbx="${i}" aria-label="Remove ${esc(b.label||'blocked time')}" style="min-height:40px;padding:0 12px;color:var(--bad)">✕</button></div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px">${CALLS.ORDER.map(d=>{ const on=(b.days||[]).includes(d); return `<button class="cl-btn ${on?'p':''}" data-clbd="${i}:${d}" aria-pressed="${on}" style="min-height:36px;padding:0 10px;font-size:12.5px">${CALLS.DOW[d].slice(0,3)}</button>`; }).join('')}</div></div>`).join('')||'<div style="font-size:13px;color:var(--ink3)">None yet.</div>'}</div>
+      <button class="cl-btn" id="clAdd" style="margin-top:10px">+ Add blocked time</button>
+      <div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap;align-items:center"><button class="cl-btn p" id="clOk">Save</button><button class="cl-btn" id="clX">Cancel</button><button class="cl-btn" id="clClr" style="margin-inline-start:auto;${S.clr?'border-color:var(--bad);color:var(--bad)':''}">${S.clr?'Tap again to remove all times':'Clear all family times'}</button></div>`;
+      $$('[data-clper]',sh).forEach(b=>b.onclick=()=>{ grab(); S.per=+b.dataset.clper; draw(); });
+      $$('[data-clwon]',sh).forEach(cb=>cb.onchange=()=>{ const d=cb.dataset.clwon; $(`[data-clw0="${d}"]`,sh).disabled=$(`[data-clw1="${d}"]`,sh).disabled=!cb.checked; });
+      $$('[data-clq]',sh).forEach(b=>b.onclick=()=>{ grab(); const D=CALLS.DEFWIN(); S.win=b.dataset.clq==='we'?{6:D[6],0:D[0]}:D; draw(); });
+      $$('[data-clsal]',sh).forEach(b=>b.onclick=()=>{ grab(); const k=b.dataset.clsal; S.salah.on[k]=S.salah.on[k]?0:1; draw(); });
+      $$('[data-clbd]',sh).forEach(b=>b.onclick=()=>{ grab(); const [i,d]=b.dataset.clbd.split(':').map(Number), bl=S.blocks[i], k=(bl.days||[]).indexOf(d); bl.days=bl.days||[]; if(k<0) bl.days.push(d); else bl.days.splice(k,1); draw(); });
+      $$('[data-clbx]',sh).forEach(b=>b.onclick=()=>{ grab(); S.blocks.splice(+b.dataset.clbx,1); draw(); });
+      $('#clAdd',sh).onclick=()=>{ grab(); S.blocks.push({id:'b'+Date.now(),label:'',days:[1,2,3,4,5],start:'12:00',end:'13:00'}); draw(); };
+      $('#clClr',sh).onclick=()=>{ grab(); if(!S.clr){ S.clr=true; draw(); return; } c.slots={}; DB.save(); toast('All family times cleared'); CALLS.close(o); CALLS.render(v); };
+      $('#clX',sh).onclick=()=>CALLS.close(o);
+      $('#clOk',sh).onclick=()=>{ grab(); const w={}; Object.keys(S.win).forEach(d=>{ const a=S.win[d]; if(CALLS.m(a[1])>CALLS.m(a[0])) w[d]=a; }); c.per=S.per; c.win=w; c.salah=S.salah; c.blocks=S.blocks.filter(b=>(b.label||'').trim()).map(b=>Object.assign(b,{label:(b.label||'').trim()})); DB.save(); CALLS.close(o); CALLS.render(v); };
+    }; draw(); },
   autofill(v){ const c=CALLS.cfg(), un=CALLS.fams().filter(f=>!c.slots[f.key]).sort((a,b)=>b.members.length-a.members.length), days=CALLS.ORDER.filter(d=>c.win[d]);
     if(!days.length){ toast('Set your open hours first'); return CALLS.settings(v); } if(!un.length){ toast('Everyone already has a time'); return; }
-    let placed=0, left=0;
-    un.forEach(f=>{ const need=CALLS.need(f); let done=false;
-      for(const d of days){ const w=c.win[d], lo=CALLS.m(w[0]), hi=CALLS.m(w[1]), busy=CALLS.daySlots(d); let t=lo;
-        for(const x of busy){ if(x.a-t>=need) break; t=Math.max(t,x.b+c.buf); }
-        if(t+need<=hi){ c.slots[f.key]={dow:d,start:CALLS.hm(t)}; placed++; done=true; break; } }
-      if(!done) left++; });
-    DB.save(); CALLS.render(v); toast(placed+' scheduled'+(left?` · ${left} did not fit, add more hours`:'')); },
+    const busyOf=d=>CALLS.daySlots(d).map(x=>[x.a-c.buf,x.b+c.buf]).concat(CALLS.blocksFor(d).map(k=>[k.a,k.b])), load=d=>CALLS.daySlots(d).reduce((a,x)=>a+x.b-x.a,0);
+    const find=(d,need)=>{ const w=c.win[d], lo=CALLS.m(w[0]), hi=CALLS.m(w[1]), B=busyOf(d); for(let t=lo;t+need<=hi;t+=5){ if(!B.some(i=>t<i[1]&&i[0]<t+need)) return t; } return null; };
+    const wk=days.filter(d=>d===6||d===0), rest=days.filter(d=>d!==6&&d!==0); let placed=0, left=0;
+    un.forEach(f=>{ const need=CALLS.need(f); let pick=null; const cand=wk.map(d=>({d,t:find(d,need)})).filter(x=>x.t!=null).sort((a,b)=>load(a.d)-load(b.d));
+      if(cand.length) pick=cand[0]; else for(const d of rest){ const t=find(d,need); if(t!=null){ pick={d,t}; break; } }
+      if(pick){ c.slots[f.key]={dow:pick.d,start:CALLS.hm(pick.t)}; placed++; } else left++; });
+    DB.save(); CALLS.render(v); toast(placed+' scheduled (weekends first)'+(left?` · ${left} did not fit, add more hours`:'')); },
   /* ---- v125: share the schedule to the family group chat (poster image / PDF / text) ---- */
   shareOpts:{mode:'image',photos:true,first:true,phones:false,week:true},
   shareData(o){ const c=CALLS.cfg(), days=o.week?CALLS.ORDER:[CALLS.day]; const out=[];
