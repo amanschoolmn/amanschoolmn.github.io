@@ -1363,7 +1363,7 @@ a,button,input,select,textarea,[data-go],label{touch-action:manipulation;-webkit
       <h1>AMAN Central<span class="ar">المدرسة النورية</span></h1>
     </div>
     <nav class="nav" id="nav"></nav>
-    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 128<span id="foot-count" hidden>0</span></div>
+    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 129<span id="foot-count" hidden>0</span></div>
   </aside>
   <nav id="tabbar" aria-label="Quick navigation"><a href="#/dashboard" data-tb="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>Home</a><a href="#/students" data-tb="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.5-6 7-6s6.2 2 7 6"/></svg>Students</a><a href="#" data-tb="classmode" id="tbClass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></svg>Class Mode</a><a href="#/posupdate" data-tb="posupdate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>Quick update</a><a href="#" data-tb="more" id="tbMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</a></nav>
 
@@ -14530,7 +14530,7 @@ const CALLS={
   shareData(o){ const c=CALLS.cfg(), days=o.week?CALLS.ORDER:[CALLS.day]; const out=[];
     days.forEach(d=>{ const L=CALLS.daySlots(d); if(L.length) out.push({d,L}); }); return out; },
   shareText(o){ const c=CALLS.cfg(), D=CALLS.shareData(o); if(!D.length) return '';
-    return 'Call & Pass times · AMAN\n'+c.per+' min per student\n\n'+D.map(x=>CALLS.DOW[x.d].toUpperCase()+'\n'+x.L.map(y=>CALLS.t12(y.a)+'–'+CALLS.t12(y.b)+'  '+y.f.label+' ('+y.f.members.map(m=>o.first?ptFirst(m):m.name).join(', ')+')'+(o.phones&&CALLS.phone(y.f)?' · '+CALLS.phone(y.f):'')).join('\n')).join('\n\n')+'\n\nPlease be ready with your Qurʼān. Reply here if you need another time.'; },
+    return 'Call & Pass times · AMAN\n'+c.per+' min per student\n\n'+D.map(x=>CALLS.DOW[x.d].toUpperCase()+'\n'+x.L.map(y=>CALLS.t12(y.a)+'–'+CALLS.t12(y.b)+'  '+y.f.members.map(m=>o.first?ptFirst(m):m.name).join(', ')+(o.phones&&CALLS.phone(y.f)?' · '+CALLS.phone(y.f):'')).join('\n')).join('\n\n')+'\n\nPlease be ready with your Qurʼān. Reply here if you need another time.'; },
   loadImg(src){ return new Promise(res=>{ if(!src) return res(null); const im=new Image(); im.onload=()=>res(im); im.onerror=()=>res(null); im.src=src; }); },
   async poster(o){ const c=CALLS.cfg(), D=CALLS.shareData(o), W=1080, M=36, S=2.5;
     try{ await (typeof AMAN_ASSETS_READY!=='undefined'?AMAN_ASSETS_READY:null); }catch(e){} const logo=await CALLS.loadImg((typeof AMAN_ASSET!=='undefined')&&(AMAN_ASSET.crest||AMAN_ASSET.badge||AMAN_ASSET.certLogo));
@@ -14555,8 +14555,8 @@ const CALLS={
         g.fillStyle=getComputedStyle(document.body).getPropertyValue('--surface')&&'#ffffff'; rr(M,y,W-2*M,rowH,28); g.fillStyle='#ffffff'; g.fill();
         g.save(); rr(M,y,W-2*M,rowH,28); g.clip(); g.fillStyle=fc.c; g.globalAlpha=.13; g.fillRect(M,y,W-2*M,rowH); g.globalAlpha=1; g.fillStyle=fc.c; g.fillRect(M,y,14,rowH); g.restore();
         g.strokeStyle=fc.c; g.lineWidth=3; rr(M,y,W-2*M,rowH,28); g.stroke();
-        g.fillStyle='#25291f'; g.font='700 36px "Playfair Display", Georgia, serif'; g.textAlign='left'; g.fillText(CALLS.t12(s.a)+' – '+CALLS.t12(s.b),M+40,y+56);
-        g.font='400 56px Amiri, serif'; g.direction='rtl'; g.textAlign='left'; let lab=s.f.label; const maxw=W-2*M-80-Math.min(ms.length,5)*128-60; while(g.measureText(lab).width>maxw&&lab.length>3) lab=lab.slice(0,-1); g.direction='ltr'; g.fillText(lab,M+40,y+124);
+        g.fillStyle='#25291f'; g.font='700 50px "Playfair Display", Georgia, serif'; g.textAlign='left'; g.fillText(CALLS.t12(s.a),M+40,y+(o.phones?66:76));
+        g.fillStyle='#6a6454'; g.font='500 27px Inter, sans-serif'; g.fillText('to '+CALLS.t12(s.b)+' · '+ms.length+(ms.length>1?' students':' student'),M+40,y+(o.phones?106:118));
         if(o.phones&&CALLS.phone(s.f)){ g.fillStyle='#6a6454'; g.font='500 24px Inter, sans-serif'; const p=CALLS.phone(s.f).replace(/(\d{3})(\d{3})(\d{4})$/,'($1) $2-$3'); g.fillText(p,M+40,y+rowH-16); }
         const n=Math.min(ms.length,5), step=Math.min(128,(W-2*M-460)/Math.max(n,1)), r0=o.phones?40:44;
         ms.slice(0,5).forEach((m,i)=>{ const cx=W-M-50-(n-1-i)*step, cy=y+(o.phones?64:62); g.save(); g.beginPath(); g.arc(cx,cy,r0,0,7); g.closePath(); g.fillStyle=fc.c; g.fill(); g.clip();
