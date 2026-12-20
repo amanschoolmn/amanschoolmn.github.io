@@ -1363,7 +1363,7 @@ a,button,input,select,textarea,[data-go],label{touch-action:manipulation;-webkit
       <h1>AMAN Central<span class="ar">المدرسة النورية</span></h1>
     </div>
     <nav class="nav" id="nav"></nav>
-    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 136<span id="foot-count" hidden>0</span></div>
+    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 139<span id="foot-count" hidden>0</span></div>
   </aside>
   <nav id="tabbar" aria-label="Quick navigation"><a href="#/dashboard" data-tb="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>Home</a><a href="#/students" data-tb="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.5-6 7-6s6.2 2 7 6"/></svg>Students</a><a href="#" data-tb="classmode" id="tbClass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></svg>Class Mode</a><a href="#/posupdate" data-tb="posupdate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>Quick update</a><a href="#" data-tb="more" id="tbMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</a></nav>
 
@@ -4253,6 +4253,7 @@ const DB = {
   },
   migrate(d){
     // future schema bumps slot in here; never destructive
+    try{ LBpackAll(d); }catch(e){}
     if(!d.schema) d.schema = 1;
     if(d.schema<2){
       const have=new Set((d.students||[]).map(s=>s.name));
@@ -16995,7 +16996,87 @@ function admLetterBtns(a){ const L=a.letters||{}, o=[], st=a.stage;
   if(L.conditional) o.push(['📄 Conditional letter','cl'],['↻ Redo','clx']); else if(['interview','agreement','decision','enrollment','enrolled'].includes(st)) o.push(['📄 Make conditional letter','clx']);
   if(L.official) o.push(['📄 Acceptance letter','al'],['↻ Redo','alx']); else if(['enrollment','enrolled'].includes(st)) o.push(['📄 Make acceptance letter','alx']);
   return o.length?'<span style="display:inline-flex;gap:6px;flex-wrap:wrap;margin-left:6px">'+admBtnRow(a,o)+'</span>':''; }
-function admSaveLetter(group,kind,html){ group.forEach(x=>{ (x.letters=x.letters||{})[kind]={date:today(),html}; }); DB.save(); }
+/* Saved letters carry the same big fonts + logo as inline data. Keep ONE copy of each (d.blobs) and leave a short token in every letter. Lossless. */
+function LBhash(x){ let h=5381,g=52711; for(let i=0;i<x.length;i++){ const c=x.charCodeAt(i); h=((h*33)^c)>>>0; g=((g*31)+c)>>>0; } return h.toString(36)+g.toString(36)+x.length.toString(36); }
+function LBpack(d,html){ if(typeof html!=='string') return html; d.blobs=d.blobs||{};
+  html=html.replace(/<style>@font-face\{font-family:'Amiri Arabic'[\s\S]*?<\/style>/,'<style>{{AMIRI}}</style>');
+  return html.replace(/data:[a-z0-9\/+.\-]+;base64,[A-Za-z0-9+\/=]{2000,}/g,m=>{ const k=LBhash(m); d.blobs[k]=m; return '{{BLOB:'+k+'}}'; }); }
+function LBunpack(d,html){ const b=(d&&d.blobs)||{}; if(typeof html!=='string') return html;
+  return html.replace('<style>{{AMIRI}}</style>','<style>'+AMIRI_AR_CSS+'</style>').replace(/\{\{BLOB:([a-z0-9]+)\}\}/g,(m,k)=>b[k]||''); }
+function LBpackAll(d){ (d.admissions||[]).forEach(a=>{ const L=a&&a.letters; if(!L) return; ['conditional','official'].forEach(k=>{ if(L[k]&&typeof L[k].html==='string') L[k].html=LBpack(d,L[k].html); }); });
+  if(d.blobs){ const used=new Set(); (d.admissions||[]).forEach(a=>{ const L=a&&a.letters; if(!L) return; ['conditional','official'].forEach(k=>{ if(L[k]&&L[k].html) (L[k].html.match(/\{\{BLOB:[a-z0-9]+\}\}/g)||[]).forEach(t=>used.add(t.slice(7,-2))); }); }); Object.keys(d.blobs).forEach(k=>{ if(!used.has(k)) delete d.blobs[k]; }); } }
+function admCondHTML(group,inp){
+      const a=group[0], {dateVal,timeVal,loc,prog,expIso}=inp, expFmt=expIso?nsLongDate(expIso):'', interviewDateFmt=fmtDate(dateVal), interviewTimeFmt=fmtTime(timeVal);
+      const studentsJoined = admJoinNames(group.map(x=>x.studentName));
+      const addr = admSplitAddress(a.address);
+      const mailto = buildInterviewMailto(a.parentEmail, admFirstName(a.parentName), studentsJoined, group.length>1, interviewDateFmt, interviewTimeFmt, expFmt);
+      const sms = smsHref(a.parentPhone, buildInterviewSms(admFirstName(a.parentName), studentsJoined, group.length>1, interviewDateFmt, interviewTimeFmt, expFmt));
+      const calEv = buildCalendarEvent(dateVal, timeVal, 30, 'AMAN Parent Interview — '+studentsJoined, loc,
+        'Parent Interview for '+studentsJoined+' at Al-Madrasatu An-Nuriyyah (AMAN). Bring any remaining enrollment questions — this completes the Parental Agreement Form together.');
+      const html = renderLetterDocument('conditional', {
+        students: studentsJoined, program: prog,
+        interviewDate: interviewDateFmt, interviewTime: interviewTimeFmt, interviewLoc: loc, expires: expFmt,
+        parentFull: a.parentName, parentFirst: admFirstName(a.parentName),
+        street: addr.street, citystate: addr.citystate,
+        letterDate: fmtDate(inp.letterDate||today()), mailto: mailto, sms: sms,
+        gcalUrl: googleCalendarHref(calEv), icsHref: icsDownloadHref(calEv)
+      });
+      return html; }
+function admOffHTML(group,inp){
+      const a=group[0], {startVal,t1,t2,loc,reg,tui}=inp, startFmt=fmtDate(startVal), classTime=fmtTime(t1)+' \u2013 '+fmtTime(t2);
+      const studentsJoined = admJoinNames(group.map(x=>x.studentName));
+      const n = group.length;
+      const perStudent = reg + tui;
+      const totalDue = money(perStudent * n);
+      const totalBreak = n===1 ? '('+money(reg)+' registration + '+money(tui)+' first month)'
+        : '('+n+' students \u00D7 '+money(perStudent)+' \u2014 '+money(reg)+' registration + '+money(tui)+' tuition each)';
+      const tuitionCardText = n>1 ? money(tui*n)+' / month' : money(tui)+' / month';
+      const addr = admSplitAddress(a.address);
+      const mailto = buildOfficialMailto(a.parentEmail, admFirstName(a.parentName), studentsJoined, n>1, startFmt, totalDue);
+      const sms = smsHref(a.parentPhone, buildOfficialSms(admFirstName(a.parentName), studentsJoined, n>1, startFmt, totalDue));
+      const html = renderLetterDocument('official', {
+        students: studentsJoined, startDate: startFmt, classTime: classTime, classLoc: loc,
+        tuitionCardText: tuitionCardText, regEach: money(reg), tuiEach: money(tui),
+        totalDue: totalDue, totalBreak: totalBreak, zelle: 'amanschool.mn@gmail.com', cashapp: '(952) 217-3629',
+        parentFull: a.parentName, parentFirst: admFirstName(a.parentName),
+        street: addr.street, citystate: addr.citystate,
+        letterDate: fmtDate(inp.letterDate||today()), mailto: mailto, sms: sms
+      });
+      return html; }
+function admSaveLetterInp(group,kind,inp){ const rec={date:today(),inp:Object.assign({letterDate:today()},inp)}; group.forEach(x=>{ (x.letters=x.letters||{})[kind]=rec; }); DB.save(); }
+function admLetterHTML(a,kind){ const L=a.letters&&a.letters[kind]; if(!L) return ''; if(L.html) return LBunpack(DB.data,L.html);
+  const inp=L.inp||{}; let group=(inp.ids||[]).map(id=>DB.data.admissions.find(x=>x.id===id)).filter(Boolean); if(!group.length) group=[a]; if(group[0]!==a&&group.includes(a)) group=[a].concat(group.filter(x=>x!==a));
+  return kind==='conditional'?admCondHTML(group,inp):admOffHTML(group,inp); }
+function admLetterNorm(h){ return String(h).replace(/<style>[\s\S]*?<\/style>/g,'').replace(/data:image[^"')]+/g,'IMG').replace(/UID%3A[a-z0-9]+/g,'UID').replace(/DTSTAMP%3A\d+T\d+Z/g,'STAMP'); }
+/* Old saved conditional letters are turned into small recipes (what you typed) — only when the rebuilt letter matches the saved one exactly. Official letters stay as saved. */
+function admConvertLegacy(){ try{
+  const ci=document.querySelector('.brand .crest img'); if(!ci||!ci.src) return;
+  const A=DB.data.admissions||[]; let n=0, seen=new Set();
+  A.forEach(a=>{ const L=a.letters&&a.letters.conditional; if(!L||!L.html||seen.has(a.id)) return;
+    const html=LBunpack(DB.data,L.html);
+    const group=A.filter(x=>x.appId===a.appId&&x.letters&&x.letters.conditional&&x.letters.conditional.html&&LBunpack(DB.data,x.letters.conditional.html)===html);
+    group.forEach(x=>seen.add(x.id));
+    if(!a.interviewDate||!a.interviewTime) return;
+    for(const prog of ['In-Person','Online']){
+      const inp={ids:group.map(x=>x.id),dateVal:a.interviewDate,timeVal:a.interviewTime,loc:a.interviewLoc||AMAN_ADDRESS,prog,expIso:a.condExpires||'',letterDate:L.date};
+      let h2=''; try{ h2=admCondHTML(group,inp); }catch(e){ continue; }
+      if(admLetterNorm(h2)===admLetterNorm(html)){ const rec={date:L.date,inp}; group.forEach(x=>{ x.letters.conditional=rec; }); n+=group.length; break; } } });
+  try{ n+=admConvertLegacyOfficial(); }catch(e){}
+  if(n){ try{ LBpackAll(DB.data); }catch(e){} DB.save(); } }catch(e){} }
+function admConvertLegacyOfficial(){ const A=DB.data.admissions||[]; let n=0, seen=new Set();
+  const tx=h=>String(h).replace(/<style[\s\S]*?<\/style>/g,'').replace(/data:[^"')]+/g,'D').replace(/<[^>]+>/g,'|').replace(/\s+/g,' ').replace(/(\|\s*)+/g,'|');
+  const iso=t=>{ const d=new Date(t+' 12:00'); if(isNaN(d)) return ''; return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+  const h24=t=>{ const m=/(\d+):(\d+)\s*(AM|PM)/i.exec(t); if(!m) return ''; let h=+m[1]%12; if(/pm/i.test(m[3])) h+=12; return String(h).padStart(2,'0')+':'+m[2]; };
+  A.forEach(a=>{ const L=a.letters&&a.letters.official; if(!L||!L.html||seen.has(a.id)) return;
+    const html=LBunpack(DB.data,L.html), group=A.filter(x=>x.appId===a.appId&&x.letters&&x.letters.official&&x.letters.official.html&&LBunpack(DB.data,x.letters.official.html)===html);
+    group.forEach(x=>seen.add(x.id)); const t=tx(html);
+    const m1=/Start Date\|([^|]+)\|Time\|([^|]+?) \u2013 ([^|]+)\|Location\|([^|]+)\|/.exec(t), m2=/Registration fee\|\$([\d.,]+)/.exec(t), m3=/First month\u2019s tuition\|\$([\d.,]+)/.exec(t);
+    if(!m1||!m2||!m3) return;
+    const inp={ids:group.map(x=>x.id),startVal:iso(m1[1]),t1:h24(m1[2]),t2:h24(m1[3]),loc:m1[4].trim(),reg:parseFloat(m2[1].replace(/,/g,'')),tui:parseFloat(m3[1].replace(/,/g,'')),letterDate:L.date};
+    let h2=''; try{ h2=admOffHTML(group,inp); }catch(e){ return; }
+    if(admLetterNorm(h2)===admLetterNorm(html)){ const rec={date:L.date,inp}; group.forEach(x=>{ x.letters.official=rec; }); n+=group.length; } });
+  return n; }
+function admSaveLetter(group,kind,html){ const p=LBpack(DB.data,html); group.forEach(x=>{ (x.letters=x.letters||{})[kind]={date:today(),html:p}; }); DB.save(); }
 function admProfileActions(a){ return admProfileActions0(a)+admLetterBtns(a); }
 function admProfileActions0(a){
   if(a.stage==='review')     return admBtnRow(a,[['✓ Advance to Interview','adv'],['🕒 Waitlist','wl'],['✕ Not a Fit','nf']]);
@@ -17635,8 +17716,8 @@ const Admissions = {
       Admissions.acceptLetterForm(a);
     } else if(act==='resume'){
       Admissions.waitlistOfferForm(a);
-    } else if(act==='cl'){ openLetterPreview(a.letters.conditional.html);
-    } else if(act==='al'){ openLetterPreview(a.letters.official.html);
+    } else if(act==='cl'){ openLetterPreview(admLetterHTML(a,'conditional'));
+    } else if(act==='al'){ openLetterPreview(admLetterHTML(a,'official'));
     } else if(act==='clx'){ Admissions.interviewLetterForm(a,{only:true});
     } else if(act==='alx'){ Admissions.acceptLetterForm(a,{only:true});
     } else if(act==='reopen'){
@@ -17712,21 +17793,9 @@ const Admissions = {
       const note = 'Interview scheduled for '+interviewDateFmt+' at '+interviewTimeFmt;
       const expDays = Math.max(0, parseInt($('#il-exp',o).value)||0), expIso = expDays? nsAddDays(today(), expDays) : '', expFmt = expIso? nsLongDate(expIso) : '';
       group.forEach(x=>{ x.interviewDate=dateVal; x.interviewTime=timeVal; x.interviewLoc=loc; x.condExpires=expIso; x.remindSent=''; x.fu=null; if(!only) admSetStage(x, 'interview', note); else if(rs){ admLog(x,'Interview rescheduled to '+interviewDateFmt+' at '+interviewTimeFmt); DB.log('Admissions: '+x.studentName+' interview rescheduled'); DB.save(); } });
-      const studentsJoined = admJoinNames(group.map(x=>x.studentName));
-      const addr = admSplitAddress(a.address);
-      const mailto = buildInterviewMailto(a.parentEmail, admFirstName(a.parentName), studentsJoined, group.length>1, interviewDateFmt, interviewTimeFmt, expFmt);
-      const sms = smsHref(a.parentPhone, buildInterviewSms(admFirstName(a.parentName), studentsJoined, group.length>1, interviewDateFmt, interviewTimeFmt, expFmt));
-      const calEv = buildCalendarEvent(dateVal, timeVal, 30, 'AMAN Parent Interview — '+studentsJoined, loc,
-        'Parent Interview for '+studentsJoined+' at Al-Madrasatu An-Nuriyyah (AMAN). Bring any remaining enrollment questions — this completes the Parental Agreement Form together.');
-      const html = renderLetterDocument('conditional', {
-        students: studentsJoined, program: prog,
-        interviewDate: interviewDateFmt, interviewTime: interviewTimeFmt, interviewLoc: loc, expires: expFmt,
-        parentFull: a.parentName, parentFirst: admFirstName(a.parentName),
-        street: addr.street, citystate: addr.citystate,
-        letterDate: fmtDate(today()), mailto: mailto, sms: sms,
-        gcalUrl: googleCalendarHref(calEv), icsHref: icsDownloadHref(calEv)
-      });
-      admSaveLetter(group,'conditional',html);
+      const inp={ids:group.map(x=>x.id),dateVal,timeVal,loc,prog,expIso};
+      const html=admCondHTML(group,inp);
+      admSaveLetterInp(group,'conditional',inp);
       o.remove();
       toast(only?'Letter ready — saved to this application':'Moved to Parent Interview — opening the letter');
       Router.render();
@@ -17766,25 +17835,9 @@ const Admissions = {
       const classTime = fmtTime(t1)+' \u2013 '+fmtTime(t2);
       const note = 'Accepted — class starts '+startFmt+' at '+fmtTime(t1);
       if(!only) group.forEach(x=>{ x.decision='accepted'; admSetStage(x, 'enrollment', note); });
-      const studentsJoined = admJoinNames(group.map(x=>x.studentName));
-      const n = group.length;
-      const perStudent = reg + tui;
-      const totalDue = money(perStudent * n);
-      const totalBreak = n===1 ? '('+money(reg)+' registration + '+money(tui)+' first month)'
-        : '('+n+' students \u00D7 '+money(perStudent)+' \u2014 '+money(reg)+' registration + '+money(tui)+' tuition each)';
-      const tuitionCardText = n>1 ? money(tui*n)+' / month' : money(tui)+' / month';
-      const addr = admSplitAddress(a.address);
-      const mailto = buildOfficialMailto(a.parentEmail, admFirstName(a.parentName), studentsJoined, n>1, startFmt, totalDue);
-      const sms = smsHref(a.parentPhone, buildOfficialSms(admFirstName(a.parentName), studentsJoined, n>1, startFmt, totalDue));
-      const html = renderLetterDocument('official', {
-        students: studentsJoined, startDate: startFmt, classTime: classTime, classLoc: loc,
-        tuitionCardText: tuitionCardText, regEach: money(reg), tuiEach: money(tui),
-        totalDue: totalDue, totalBreak: totalBreak, zelle: 'amanschool.mn@gmail.com', cashapp: '(952) 217-3629',
-        parentFull: a.parentName, parentFirst: admFirstName(a.parentName),
-        street: addr.street, citystate: addr.citystate,
-        letterDate: fmtDate(today()), mailto: mailto, sms: sms
-      });
-      admSaveLetter(group,'official',html);
+      const inp={ids:group.map(x=>x.id),startVal,t1,t2,loc,reg,tui};
+      const html=admOffHTML(group,inp);
+      admSaveLetterInp(group,'official',inp);
       o.remove();
       toast(only?'Letter ready — saved to this application':'Accepted — opening the letter');
       Router.render();
@@ -20593,6 +20646,7 @@ function bootApp2(){
   document.addEventListener('click', e=>{ if((window.innerWidth<=900||matchMedia('(orientation:landscape) and (max-height:520px)').matches) && !e.target.closest('#sidebar') && !e.target.closest('#hambBtn')) $('#sidebar').classList.remove('open'); });
   Router.render();
   try{ DBG.check(); }catch(e){}
+  setTimeout(()=>{ try{ admConvertLegacy(); }catch(e){} },2500);
   setTimeout(()=>{ try{ DB.backupNudge(); }catch(e){} },2500);
 }
 function showApp(){
