@@ -1363,7 +1363,7 @@ a,button,input,select,textarea,[data-go],label{touch-action:manipulation;-webkit
       <h1>AMAN Central<span class="ar">المدرسة النورية</span></h1>
     </div>
     <nav class="nav" id="nav"></nav>
-    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 135<span id="foot-count" hidden>0</span></div>
+    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 136<span id="foot-count" hidden>0</span></div>
   </aside>
   <nav id="tabbar" aria-label="Quick navigation"><a href="#/dashboard" data-tb="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>Home</a><a href="#/students" data-tb="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.5-6 7-6s6.2 2 7 6"/></svg>Students</a><a href="#" data-tb="classmode" id="tbClass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></svg>Class Mode</a><a href="#/posupdate" data-tb="posupdate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>Quick update</a><a href="#" data-tb="more" id="tbMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</a></nav>
 
@@ -1900,7 +1900,7 @@ function migrateStudentContacts(d){
 // Ported from the standalone "Acceptance Letter + Welcome Packet" tool so
 // AMAN Central can auto-fill and hand back a ready-to-send draft directly
 // from the Admissions pipeline, instead of retyping everything by hand.
-const AMAN_ADDRESS = '2619 Coon Rapids Blvd #203, Coon Rapids, MN 55433';
+const AMAN_ADDRESS = '11464 Robinson Dr NW #A, Coon Rapids, MN 55433';
 /* High-res AMAN seal for the payment reminder flyer's PNG export (Tuition → Who Owes Now) — kept separate from the smaller login-screen crest so the downloaded flyer stays crisp at 2x scale. */
 let PR_SEAL = '';
 /* Status-tone copy for the flyer AND its plain-text SMS fallback — kept in
@@ -2711,7 +2711,7 @@ function renderWelcomeLetterBody(d){
         <div class="wp-sched-item">
           <div class="ws-ic">&#128205;</div>
           <div class="ws-k">Location</div>
-          <div class="ws-v">2619 Coon Rapids Blvd #203<br>Coon Rapids, MN 55433</div>
+          <div class="ws-v">11464 Robinson Dr NW #A<br>Coon Rapids, MN 55433</div>
         </div>
       </div>
     </div>
@@ -2801,7 +2801,7 @@ function renderWelcomeLetterBody(d){
         <div class="wp-contact-tile"><span class="ck">Website</span><span class="cv">amanschoolmn.org</span></div>
         <div class="wp-contact-tile"><span class="ck">Phone</span><span class="cv">(612) 444-2609</span></div>
         <div class="wp-contact-tile wide"><span class="ck">Email</span><span class="cv">amanschool.mn@gmail.com</span></div>
-        <div class="wp-contact-tile wide"><span class="ck">Address</span><span class="cv">2619 Coon Rapids Blvd #203, Coon Rapids, MN 55433</span></div>
+        <div class="wp-contact-tile wide"><span class="ck">Address</span><span class="cv">11464 Robinson Dr NW #A, Coon Rapids, MN 55433</span></div>
         <div class="wp-contact-tile"><span class="ck">Zelle</span><span class="cv">amanschool.mn@gmail.com</span></div>
         <div class="wp-contact-tile"><span class="ck">CashApp</span><span class="cv">(952) 217-3629</span></div>
       </div>
@@ -11062,7 +11062,7 @@ const Progress = {
         <div style="min-width:0;flex:1">
           <div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" dir="rtl">${esc(s.name)}</div>
           <div style="display:flex;gap:6px;align-items:center;margin-top:2px;flex-wrap:wrap">
-            <span class="tag ${ptLevelTag(L)}">${L}</span>${this._famBadge(s)}
+            <span class="tag ${ptLevelTag(L)}">${L}</span>${this._famBadge(s)}${this._mushafBtn(s)}
             ${!['name','family'].includes(this._ptSort) && age!=null?`<span style="font-size:11px;color:var(--ink3);font-family:var(--f-mono)">${age}y</span>`:''}
             ${st.streak>0?`<span style="font-size:11px;font-weight:700;color:var(--gold-text)" title="Qur’an passed in a row">🔥 ${st.streak} passed in a row</span>`:''}
           </div>
@@ -11118,7 +11118,7 @@ const Progress = {
         <div style="min-width:0;flex:1">
           <div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" dir="rtl">${esc(s.name)}</div>
           <div style="display:flex;gap:6px;align-items:center;margin-top:2px">
-            <span class="tag ${ptLevelTag(L)}">${L}</span>${this._famBadge(s)}
+            <span class="tag ${ptLevelTag(L)}">${L}</span>${this._famBadge(s)}${this._mushafBtn(s)}
             ${!['name','family'].includes(this._ptSort) && age!=null?`<span style="font-size:11px;color:var(--ink3);font-family:var(--f-mono)">${age}y</span>`:''}
             ${st.streak>0?`<span style="font-size:11px;font-weight:700;color:var(--gold-text)">🔥${st.streak}</span>`:''}
           </div>
@@ -11367,6 +11367,8 @@ const Progress = {
   },
 
   // --- Family filter (v122): picker list, family header, sibling badge -------------------------------
+  _mushafPage(s){ const L=POS.lvl(s); if(L===3){ const st=hifzStats(s); return {p:(s.hifz&&s.hifz.curPage)||QS[st.cur].p, name:QS[st.cur].name}; } if(L===2){ const pg=(s.mus&&s.mus.page)||0; return {p:Math.max(1,Math.min(604,pg||1)), name:'page '+Math.max(1,pg)}; } return null; },
+  _mushafBtn(s){ const m=this._mushafPage(s); if(!m) return ''; return `<button type="button" class="tag" data-ptmush="${s.id}" title="Open ${esc(m.name)} as a muṣḥaf (page ${m.p})" aria-label="Open ${esc(ptFirst(s))}’s current page in the muṣḥaf" style="border:0;cursor:pointer;font-family:inherit;font-size:11.5px;min-height:32px;padding:0 12px;background:#e7f1ea;color:#1f4a37;font-weight:800">📖 Muṣḥaf</button>`; },
   _famBadge(s){ if(this._famFilter) return ''; const k=famKey(s); if(!k) return '';
     const n=DB.data.students.filter(x=>x.active!==false&&x.id!==s.id&&famKey(x)===k).length;
     { if(!n) return ''; const fc=famColor(PT.famKeyOf(s)); return `<button type="button" class="tag" data-ptfam="${esc(PT.famKeyOf(s))}" title="Show this family" style="border:0;cursor:pointer;font-family:inherit;font-size:11px;background:${fc.t2};color:${fc.c};font-weight:800">👪 +${n}</button>`; } },
@@ -11542,6 +11544,7 @@ const Progress = {
     const famQ=$('#ptFamQ',v); if(famQ){ famQ.focus(); famQ.oninput=()=>{ $('#ptFamList',v).innerHTML=this._famListHTML(PT.famGroups(),famQ.value); pickFam(); }; famQ.onkeydown=e=>{ if(e.key==='Escape'){ this._famOpen=false; this._repaint(v); } }; }
     const famClr=$('#ptFamClear',v); if(famClr) famClr.onclick=()=>{ this._famFilter=''; this._repaint(v); };
     if(!v._ptFamWired){ v._ptFamWired=1; v.addEventListener('click',e=>{
+      const mb=e.target.closest&&e.target.closest('[data-ptmush]'); if(mb){ e.stopPropagation(); e.preventDefault(); const st=DB.data.students.find(x=>x.id===mb.dataset.ptmush), m=st&&this._mushafPage(st); if(m){ window.open('https://quran.com/page/'+m.p,'_blank','noopener'); } return; }
       const sc=e.target.closest&&e.target.closest('[data-ptcall]'); if(sc){ e.stopPropagation(); e.preventDefault(); CALLS.live(sc.dataset.ptcall,v,()=>this._repaint(v)); return; }
       const lc=e.target.closest&&e.target.closest('[data-ptlog]'); if(lc){ e.stopPropagation(); e.preventDefault(); CALLS.logOne(lc.dataset.ptlog,()=>this._repaint(v)); return; }
       const b=e.target.closest&&e.target.closest('[data-ptfam]');
