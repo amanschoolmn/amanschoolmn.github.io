@@ -1363,7 +1363,7 @@ a,button,input,select,textarea,[data-go],label{touch-action:manipulation;-webkit
       <h1>AMAN Central<span class="ar">المدرسة النورية</span></h1>
     </div>
     <nav class="nav" id="nav"></nav>
-    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 139<span id="foot-count" hidden>0</span></div>
+    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 140<span id="foot-count" hidden>0</span></div>
   </aside>
   <nav id="tabbar" aria-label="Quick navigation"><a href="#/dashboard" data-tb="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>Home</a><a href="#/students" data-tb="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.5-6 7-6s6.2 2 7 6"/></svg>Students</a><a href="#" data-tb="classmode" id="tbClass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></svg>Class Mode</a><a href="#/posupdate" data-tb="posupdate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>Quick update</a><a href="#" data-tb="more" id="tbMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</a></nav>
 
@@ -10249,7 +10249,14 @@ function ptEntry(dateKey, sid){
   return {att, quran:p.quran||null, hw:p.hw||null, cw:p.cw||null};
 }
 
+/* A student who has not started yet (enrolled, start date still ahead) never counts: not on rosters, call lists, or attendance figures. */
+function stuStarted(s,date){ return !(s&&s.startDate&&s.startDate>(date||today())); }
+function stuStartOf(sid){ const s=(DB.data.students||[]).find(x=>x.id===sid); return (s&&s.startDate)||''; }
+function stuLaterNote(){ const L=(DB.data.students||[]).filter(x=>x.active!==false&&!stuStarted(x)).sort((a,b)=>String(a.startDate).localeCompare(b.startDate)); return L.length?`<div style="margin-top:12px;padding:12px 14px;border:1.5px dashed var(--line);border-radius:12px;font-size:13px;color:var(--ink2)">🌱 <b>Not on the schedule yet (haven't started):</b> ${L.map(x=>esc(ptFirst(x))+' · '+esc(fmtDate(x.startDate))).join(' &nbsp;·&nbsp; ')}<div style="font-size:12px;color:var(--ink3);margin-top:4px">They join the list automatically on their start date.</div></div>`:''; }
+function keepY(fn){ const y=window.scrollY||document.documentElement.scrollTop||0; let touched=false; const t=()=>{ touched=true; }; ['touchstart','wheel','keydown','mousedown'].forEach(e=>window.addEventListener(e,t,{once:true,passive:true}));
+  fn(); window.scrollTo(0,y); let n=0; const iv=setInterval(()=>{ n++; if(touched||n>16){ clearInterval(iv); return; } if(Math.abs((window.scrollY||0)-y)>2) window.scrollTo(0,y); },50); }
 function ptStats(sid, dateKeys){
+  { const sd=stuStartOf(sid); if(sd) dateKeys=dateKeys.filter(k=>k>=sd); }
   let present=0,late=0,ua=0,exc=0,total=0;
   let qPass=0,qTotal=0,hwDone=0,hwTotal=0,cwDone=0,cwTotal=0;
   let streak=0, broke=false;
@@ -10605,7 +10612,7 @@ const AN={
   adj(sid){ const s=DB.data.students.find(x=>x.id===sid); return s&&s.absAdj&&s.absAdj.asOf?s.absAdj:null; },
   dates(sid){ const since=AN.pol().since, a=DB.data.attendance, ad=AN.adj(sid), from=ad&&ad.asOf>since?ad.asOf:since; return Object.keys(a).filter(k=>(ad?k>from:k>=from)&&a[k][sid]==='A'&&!closureFor(k)).sort(); },
   kid(s,f){ const ad=AN.adj(s.id), d=AN.dates(s.id), base=ad?(+ad.base||0):0; return {s,dates:d,base,asOf:ad?ad.asOf:'',n:base+d.length,sent:AN.sentLevel(f,s.id)}; },
-  fams(){ const map={}; DB.data.students.filter(s=>s.active!==false).forEach(s=>{ const k=famKey(s)||'__solo_'+s.id; (map[k]=map[k]||{key:k,label:famKey(s)||ptFirst(s),members:[]}).members.push(s); });
+  fams(){ const map={}; DB.data.students.filter(s=>s.active!==false&&stuStarted(s)).forEach(s=>{ const k=famKey(s)||'__solo_'+s.id; (map[k]=map[k]||{key:k,label:famKey(s)||ptFirst(s),members:[]}).members.push(s); });
     return Object.values(map).map(f=>{ f.members.sort((a,b)=>LEVELS.indexOf(b.level)-LEVELS.indexOf(a.level)||String(a.name).localeCompare(String(b.name),'ar'));
       const pick=fn=>{ for(const s of f.members){ const x=fn(s); if(x) return x; } return ''; };
       f.parent=pick(AI2.stuParent); f.phone=pick(AI2.stuPhone)||(famKey(f.members[0])?famContactPhone(f.key):''); f.email=pick(AI2.stuEmail); return f; }); },
@@ -11423,15 +11430,16 @@ const Progress = {
     if(this._sortOpen===undefined) this._sortOpen=true;
     const year=this._year, month=this._month, session=this._session, sat=PT_isSat(session);
     const monthKeys = ptMonthKeys(year, month);
-    const all = DB.data.students.filter(s=>s.active!==false);
+    const all = DB.data.students.filter(s=>s.active!==false&&stuStarted(s,session));
+    const later = DB.data.students.filter(s=>s.active!==false&&!stuStarted(s,session)).sort((a,b)=>String(a.startDate).localeCompare(b.startDate));
     const lvl = this._levelFilter||'', find=(this._find||'').trim();
     if(this._famFilter===undefined) this._famFilter='';
     if(this._famOpen===undefined) this._famOpen=false;
-    const famGroupsAll = PT.famGroups();
+    const famGroupsAll = PT.famGroups(session);
     const famSel = this._famFilter ? famGroupsAll.find(f=>f.key===this._famFilter) : null;
     if(this._famFilter && !famSel) this._famFilter='';
     // A chosen family ignores the Level chips and search on purpose: siblings in other levels must not vanish.
-    const shown = famSel ? ptSortStudents(famSel.members.filter(s=>s.active!==false), this._ptSort)
+    const shown = famSel ? ptSortStudents(famSel.members.filter(s=>s.active!==false&&stuStarted(s,session)), this._ptSort)
                          : ptSortStudents(all.filter(s => (!lvl||s.level===lvl) && (!find||s.name.includes(find))), this._ptSort);
     // Grouped once here (respecting the current level/search filter and
     // sort order) so the on-screen cards and the Print/PDF export below
@@ -11470,6 +11478,7 @@ const Progress = {
         <div class="grid g2">${g.map(cardOf).join('')}</div>`; }).join('');
     }
 
+    if(later.length) bodyHTML += `<div class="no-print" style="margin-top:14px;padding:12px 14px;border:1.5px dashed var(--line);border-radius:12px;font-size:13px;color:var(--ink2)">🌱 <b>Starting later — not counted yet:</b> ${later.map(x=>esc(ptFirst(x))+' · '+esc(fmtDate(x.startDate))).join(' &nbsp;·&nbsp; ')}</div>`;
     v.innerHTML = `<div class="ptl-h no-print"><h2>📊 Progress Tracker</h2><span>Attendance · Qur'an · Homework · Classwork — one tap per cell, saves instantly</span></div>
      <div class="card ptc no-print">
        <div class="ptc-r">
@@ -11546,8 +11555,8 @@ const Progress = {
     const famClr=$('#ptFamClear',v); if(famClr) famClr.onclick=()=>{ this._famFilter=''; this._repaint(v); };
     if(!v._ptFamWired){ v._ptFamWired=1; v.addEventListener('click',e=>{
       const mb=e.target.closest&&e.target.closest('[data-ptmush]'); if(mb){ e.stopPropagation(); e.preventDefault(); const st=DB.data.students.find(x=>x.id===mb.dataset.ptmush), m=st&&this._mushafPage(st); if(m){ window.open('https://quran.com/page/'+m.p,'_blank','noopener'); } return; }
-      const sc=e.target.closest&&e.target.closest('[data-ptcall]'); if(sc){ e.stopPropagation(); e.preventDefault(); CALLS.live(sc.dataset.ptcall,v,()=>this._repaint(v)); return; }
-      const lc=e.target.closest&&e.target.closest('[data-ptlog]'); if(lc){ e.stopPropagation(); e.preventDefault(); CALLS.logOne(lc.dataset.ptlog,()=>this._repaint(v)); return; }
+      const sc=e.target.closest&&e.target.closest('[data-ptcall]'); if(sc){ e.stopPropagation(); e.preventDefault(); CALLS.live(sc.dataset.ptcall,v,()=>keepY(()=>this._repaint(v))); return; }
+      const lc=e.target.closest&&e.target.closest('[data-ptlog]'); if(lc){ e.stopPropagation(); e.preventDefault(); CALLS.logOne(lc.dataset.ptlog,()=>keepY(()=>this._repaint(v))); return; }
       const b=e.target.closest&&e.target.closest('[data-ptfam]');
       if(b){ e.stopPropagation(); e.preventDefault(); this._famFilter=b.dataset.ptfam; this._famOpen=false; this._repaint(v); window.scrollTo(0,0); return; }
       if(this._famOpen && !(e.target.closest&&e.target.closest('.ptfam'))){ this._famOpen=false; const pop=v.querySelector('.ptfam-pop'); if(pop) pop.remove(); }
@@ -14459,7 +14468,7 @@ const CALLS={
     return `<div class="cl-board"><div class="cl-axis"><div class="cl-head" style="border-right:0">&nbsp;</div><div style="position:relative;height:${H}px">${hrs.map(m=>`<span style="top:${(m-lo)*P}px">${CALLS.t12(m)}</span>`).join('')}</div></div>${cols}</div>
       <div class="card" style="margin-top:12px;padding:14px"><div style="font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)">Not scheduled · ${un.length} ${un.length===1?'family':'families'}</div>
       <div class="cl-tray">${un.length?un.map(f=>{ const fc=famColor(f.key); return `<button class="cl-chip ${CALLS.sel===f.key?'on':''}" data-clsel="${esc(f.key)}" style="--fc:${fc.c};--ft:${fc.t}"><bdi>${esc(f.label)}</bdi><i>${f.members.length*CALLS.cfg().per} min</i></button>`; }).join(''):'<span style="color:var(--ink3);font-size:13px">Everyone has a time. 🎉</span>'}</div>
-      <div style="font-size:12.5px;color:var(--ink3);margin-top:10px">${CALLS.sel?'<b style="color:var(--green)">Now tap a day column where you want this family.</b>':'Tap a family, then tap a day, or tap ✨ on a day to fill it with everyone not yet scheduled. Drag a block to move it. Tap a block to edit, text or call. Hatched areas are blocked (prayer, work).'}</div></div>`; },
+      <div style="font-size:12.5px;color:var(--ink3);margin-top:10px">${CALLS.sel?'<b style="color:var(--green)">Now tap a day column where you want this family.</b>':'Tap a family, then tap a day, or tap ✨ on a day to fill it with everyone not yet scheduled. Drag a block to move it. Tap a block to edit, text or call. Hatched areas are blocked (prayer, work).'}</div></div>${stuLaterNote()}`; },
   dayHTML(){ const c=CALLS.cfg(), d=CALLS.day, L=CALLS.daySlots(d), isToday=d===new Date().getDay();
     const kids=L.reduce((a,x)=>a+x.f.members.length,0), mins=L.reduce((a,x)=>a+(x.b-x.a),0), dt=new Date(); dt.setDate(dt.getDate()+((d-dt.getDay()+7)%7));
     const chips=CALLS.ORDER.map(k=>`<button class="pq-chip ${k===d?'on':''}" data-clday="${k}" style="min-height:40px;padding:0 14px;border-radius:99px;border:1.5px solid ${k===d?'var(--green)':'var(--line2)'};background:${k===d?'var(--green)':'var(--surface)'};color:${k===d?'#fff':'var(--ink)'};font-weight:700;font-size:13px;cursor:pointer">${CALLS.DOW[k].slice(0,3)}${CALLS.daySlots(k).length?` · ${CALLS.daySlots(k).length}`:''}</button>`).join('');
@@ -14472,13 +14481,13 @@ const CALLS={
       <button class="cl-btn p" data-clcall="${esc(x.f.key)}" style="background:${fc.c};border-color:${fc.c}">▶ Start call</button></div>`; }).join('');
     return `<div style="border-radius:20px;background:linear-gradient(140deg,#163c2b,#2a5c43);color:#fff;padding:14px 18px"><div style="font-size:10px;font-weight:700;letter-spacing:.12em;color:#d9ac54">${isToday?'TONIGHT':CALLS.DOW[d].toUpperCase()} · ${CALLS.DOW[d].toUpperCase().slice(0,3)} ${dt.toLocaleDateString('en-US',{month:'short',day:'numeric'}).toUpperCase()}</div><div style="font-weight:700;font-size:16px;margin-top:4px">${L.length} ${L.length===1?'family':'families'} · ${kids} students · about ${mins>=60?Math.floor(mins/60)+' h ':''}${mins%60?(mins%60)+' min':''}</div></div>
       <div class="cl-bar" style="margin-top:12px;gap:6px">${chips}</div>
-      ${CALLS.dayBlocksHTML(d)}<div style="display:flex;flex-direction:column;gap:9px">${rows||`<div class="empty"><p>Nobody is scheduled for ${CALLS.DOW[d]}. Open the Week board to give families a time.</p></div>`}</div>`; },
+      ${CALLS.dayBlocksHTML(d)}<div style="display:flex;flex-direction:column;gap:9px">${rows||`<div class="empty"><p>Nobody is scheduled for ${CALLS.DOW[d]}. Open the Week board to give families a time.</p></div>`}</div>${stuLaterNote()}`; },
   wire(v){ $$('[data-cltab]',v).forEach(b=>b.onclick=()=>{ CALLS.tab=b.dataset.cltab; CALLS.render(v); });
     $$('[data-clday]',v).forEach(b=>b.onclick=()=>{ CALLS.day=+b.dataset.clday; CALLS.render(v); });
     const set=$('#clSet',v); if(set) set.onclick=()=>CALLS.settings(v); const shb=$('#clShareBtn',v); if(shb) shb.onclick=()=>CALLS.shareSheet(v);
     const au=$('#clAuto',v); if(au) au.onclick=()=>CALLS.autofill(v);
     $$('[data-clcall]',v).forEach(b=>b.onclick=()=>CALLS.live(b.dataset.clcall,v));
-    $$('[data-cllog]',v).forEach(b=>b.onclick=()=>CALLS.logOne(b.dataset.cllog,()=>CALLS.render(v)));
+    $$('[data-cllog]',v).forEach(b=>b.onclick=()=>CALLS.logOne(b.dataset.cllog,()=>keepY(()=>CALLS.render(v))));
     $$('[data-clsel]',v).forEach(b=>b.onclick=()=>{ CALLS.sel=CALLS.sel===b.dataset.clsel?'':b.dataset.clsel; CALLS.render(v); });
     $$('[data-cldfill]',v).forEach(b=>b.onclick=e=>{ e.stopPropagation(); CALLS.sel=''; CALLS.autofill(v,+b.dataset.cldfill); });
     $$('.cl-col',v).forEach(col=>col.addEventListener('click',e=>{ if(!CALLS.sel||e.target.closest('.cl-blk,.cl-dfill')) return; const body=col.querySelector('.cl-body'), y=e.clientY-body.getBoundingClientRect().top; if(y<0) return; const min=CALLS._lo+Math.round(y/CALLS.PXM/5)*5; CALLS.place(CALLS.sel,+col.dataset.cldow,min); CALLS.sel=''; CALLS.render(v); }));
@@ -14671,7 +14680,7 @@ const CALLS={
     m.callLog=(m.callLog||[]).filter(x=>x.date!==dk).concat({date:dk,res:lg.res,mins,note:(lg.note||'').trim(),pos:posMsg.replace(/^.*? — /,'')});
     DB.log(m.name+' — call logged: '+({pass:'passed',redo:'redo',absent:lg.att==='E'?'excused absence':'absent'})[lg.res]); DB.save();
     return ()=>{ if(before.att===undefined) delete d.attendance[dk][sid]; else d.attendance[dk][sid]=before.att; const pr=JSON.parse(before.prog); if(pr===null) delete d.progress[dk][sid]; else d.progress[dk][sid]=pr; POS.restore(m,before.pos); m.callLog=JSON.parse(before.log); DB.save(); }; },
-  live(key,v,after){ const done=()=>{ if(after) after(); else CALLS.render(v); }; const f=CALLS.fams().find(x=>x.key===key); if(!f) return; const c=CALLS.cfg(), s=c.slots[key], fc=famColor(key), per=(s&&s.per)||c.per, tdy=CALL_TODAY(), ph=CALLS.phone(f);
+  live(key,v,after){ const done=()=>{ if(after) after(); else keepY(()=>CALLS.render(v)); }; const f=CALLS.fams().find(x=>x.key===key); if(!f) return; const c=CALLS.cfg(), s=c.slots[key], fc=famColor(key), per=(s&&s.per)||c.per, tdy=CALL_TODAY(), ph=CALLS.phone(f);
     const queue=f.members.filter(m=>m.active!==false); let i=queue.findIndex(m=>!(m.callLog||[]).some(e=>e.date===tdy)); if(i<0) i=queue.length; let left=per*60, run=false, lg=null;
     const L=CALLS.daySlots(s?s.dow:new Date().getDay()), idx=L.findIndex(x=>x.f.key===key), nxt=L[idx+1];
     const o=CALLS.ov(''); const sh=o.firstElementChild; const draw=()=>{ const m=queue[i];
@@ -14842,7 +14851,7 @@ const PT = {
   famTok(){ const A='abcdefghijkmnpqrstuvwxyz23456789', a=new Uint8Array(20); crypto.getRandomValues(a); return Array.from(a,x=>A[x%32]).join(''); },
   famKey(){ const A='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', a=new Uint8Array(28); crypto.getRandomValues(a); return Array.from(a,x=>A[x%A.length]).join(''); },
   famKeyOf(s){ return famKey(s)||'__solo_'+s.id; },
-  famGroups(){ const map={}; DB.data.students.filter(s=>s.active!==false).forEach(s=>{ const k=PT.famKeyOf(s); (map[k]=map[k]||{key:k,label:famKey(s)||ptFirst(s),members:[]}).members.push(s); });
+  famGroups(date){ const map={}; DB.data.students.filter(s=>s.active!==false&&stuStarted(s,date)).forEach(s=>{ const k=PT.famKeyOf(s); (map[k]=map[k]||{key:k,label:famKey(s)||ptFirst(s),members:[]}).members.push(s); });
     return Object.values(map).map(f=>{ f.members.sort((a,b)=>LEVELS.indexOf(b.level)-LEVELS.indexOf(a.level)||String(a.name).localeCompare(String(b.name),'ar')); return f; }).sort((a,b)=>String(a.label).localeCompare(String(b.label),'ar')); },
   famFor(x){ if(x&&x.members) return x; const k=PT.famKeyOf(x); return PT.famGroups().find(f=>f.key===k)||{key:k,label:famKey(x)||ptFirst(x),members:[x]}; },
   famLinks(){ const st=DB.data.settings; return st.famLinks=st.famLinks||{}; },
@@ -18626,16 +18635,16 @@ function deltaMini(cur, prev){
   const df=Math.round((cur-prev)*10)/10; if(!df) return '<span style="font-size:10px;font-weight:700;color:var(--ink3);margin-left:4px">=</span>';
   return `<span style="font-size:10px;font-weight:700;margin-left:4px;color:${df>0?'var(--ok)':'var(--bad)'}">${df>0?'▲':'▼'}${Math.abs(df)}</span>`;
 }
-function attRate(a,b){ let P=0,T=0,sess=0;
+function attRate(a,b){ let P=0,T=0,sess=0; const SD={}; (DB.data.students||[]).forEach(x=>{ if(x.startDate) SD[x.id]=x.startDate; });
   for(const day in DB.data.attendance){ if(!inR(day,a,b)) continue; sess++;
-    for(const sid in DB.data.attendance[day]){ const c=DB.data.attendance[day][sid]; if(c==='E')continue; T++; if(c==='P'||c==='L')P++; } }
+    for(const sid in DB.data.attendance[day]){ const c=DB.data.attendance[day][sid]; if(c==='E')continue; if(SD[sid]&&day<SD[sid]) continue; T++; if(c==='P'||c==='L')P++; } }
   return {rate: T?Math.round(P/T*100):null, sess, marks:T}; }
 function stuFlags(a,b){ // transparent rules: behind / ahead / attention
   const d=DB.data, act=d.students.filter(s=>s.active!==false && !(s.startDate&&s.startDate>today()));
   const lastQ={}; d.quran.forEach(q=>{ if(!lastQ[q.sid]||q.date>lastQ[q.sid]) lastQ[q.sid]=q.date; });
   const cut14=new Date(Date.now()-14*864e5).toISOString().slice(0,10);
   return act.map(s=>{
-    const att=Object.entries(d.attendance).filter(([day])=>inR(day,a,b)).map(([,rec])=>rec[s.id]).filter(x=>x&&x!=='E');
+    const att=Object.entries(d.attendance).filter(([day])=>inR(day,a,b)&&(!s.startDate||day>=s.startDate)).map(([,rec])=>rec[s.id]).filter(x=>x&&x!=='E');
     const attP=att.length? Math.round(att.filter(x=>x==='P'||x==='L').length/att.length*100) : null;
     const q=d.quran.filter(x=>x.sid===s.id && inR(x.date,a,b));
     const needsRev=q.filter(x=>x.grade==='Needs review').length;
@@ -19526,7 +19535,7 @@ const AI2 = {
   digits(p){ return (p||'').replace(/[^0-9+]/g,''); },
   act(){ return DB.data.students.filter(s=>s.active!==false && !(s.startDate&&s.startDate>today())); },
   sessions(){ const a=DB.data.attendance; return Object.keys(a).filter(k=>Object.keys(a[k]).length).sort(); },
-  attRate(s,from){ let p=0,n=0; AI2.sessions().filter(day=>!from||day>=from).forEach(day=>{ const v=DB.data.attendance[day][s.id]; if(v&&v!=='E'){ n++; if(v==='P'||v==='L') p++; } }); return n? Math.round(p/n*100) : null; },
+  attRate(s,from){ let p=0,n=0; AI2.sessions().filter(day=>(!from||day>=from)&&(!s.startDate||day>=s.startDate)).forEach(day=>{ const v=DB.data.attendance[day][s.id]; if(v&&v!=='E'){ n++; if(v==='P'||v==='L') p++; } }); return n? Math.round(p/n*100) : null; },
   missed(s,from){ return AI2.sessions().filter(day=>(!from||day>=from) && ['A','E'].includes(DB.data.attendance[day][s.id])); },
   lastSession(s){ const ss=AI2.sessions(); for(let i=ss.length-1;i>=0;i--){ const v=DB.data.attendance[ss[i]][s.id]; if(v) return {day:ss[i], v}; } return null; },
   famRows(){
