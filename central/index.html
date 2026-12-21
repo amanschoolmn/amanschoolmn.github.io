@@ -1363,7 +1363,7 @@ a,button,input,select,textarea,[data-go],label{touch-action:manipulation;-webkit
       <h1>AMAN Central<span class="ar">المدرسة النورية</span></h1>
     </div>
     <nav class="nav" id="nav"></nav>
-    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 142<span id="foot-count" hidden>0</span></div>
+    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 143<span id="foot-count" hidden>0</span></div>
   </aside>
   <nav id="tabbar" aria-label="Quick navigation"><a href="#/dashboard" data-tb="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>Home</a><a href="#/students" data-tb="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.5-6 7-6s6.2 2 7 6"/></svg>Students</a><a href="#" data-tb="classmode" id="tbClass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></svg>Class Mode</a><a href="#/posupdate" data-tb="posupdate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>Quick update</a><a href="#" data-tb="more" id="tbMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</a></nav>
 
@@ -5173,6 +5173,7 @@ function wireCards(root){
 
 /* ================= MODULE: DASHBOARD — MISSION CONTROL ================= */
 const WIDGETS = [
+ {id:'nextcall', name:'Next call (family call schedule)'},
  {id:'focus', name:'Needs Attention (daily checklist)'},
  {id:'momentum', name:'This Month’s Momentum'},
  {id:'kpis', name:'School Health KPIs'},
@@ -5204,7 +5205,7 @@ const REMINDERS = [
 // buttons carry individual accents instead, since .wbare strips the
 // wrapper's border/background entirely).
 const WIDGET_ACCENT = {
-  focus:'var(--gold)', momentum:'var(--ok)', quick:'var(--info)', week:'var(--green)',
+  nextcall:'var(--green)', focus:'var(--gold)', momentum:'var(--ok)', quick:'var(--info)', week:'var(--green)',
   schedule:'var(--info)', memo:'var(--green)', qmap:'#7B4FA0', gbmap:'var(--gold)', atttrend:'var(--ok)', attheat:'var(--ok)',
   streaks:'var(--gold)', termgoals:'var(--green)', digest:'var(--info)', progress:'var(--gold)',
   fresh:'var(--info)', recognitions:'var(--gold)', ai:'#7B4FA0', activity:'var(--ink3)', tuition:'var(--gold)'
@@ -5217,7 +5218,7 @@ render(v){
   // widget order: merge stored prefs with any new widgets (non-destructive migration)
   const known = WIDGETS.map(w=>w.id);
   let on = d.settings.widgets;
-  if(on){ on = on.filter(x=>known.includes(x)); known.forEach(k=>{ if(!on.includes(k) && !(d.settings.hiddenW||[]).includes(k)){ const qi=on.indexOf('qmap'); if(k==='gbmap' && qi>=0) on.splice(qi+1,0,k); else on.push(k); } }); }
+  if(on){ on = on.filter(x=>known.includes(x)); known.forEach(k=>{ if(!on.includes(k) && !(d.settings.hiddenW||[]).includes(k)){ const qi=on.indexOf('qmap'); if(k==='nextcall') on.unshift(k); else if(k==='gbmap' && qi>=0) on.splice(qi+1,0,k); else on.push(k); } }); }
   else on = [...known];
   // ---- shared computations (once) ----
   const tdy = today();
@@ -5286,6 +5287,7 @@ render(v){
   // you've already asked a parent for and are waiting on, a planned
   // resource you've deliberately deferred, a birthday you've already
   // wished in person.
+  W.nextcall = ()=>CALLS.nextCardHTML(true);
   W.focus = ()=>{
     const items=[];
     stu.filter(s=>s.level==='Level 3').forEach(s=>(s.hifzGoalHistory||[]).filter(g=>g.status==='met'&&!g.celebrated).forEach(g=>
@@ -5581,7 +5583,7 @@ render(v){
      <textarea id="tuitionNote" placeholder="Fee status, reminders, notes for Br. Abdallah… saved automatically.">${esc(d.settings.tuitionNote||'')}</textarea>`;
 
   const hiddenEmpty=[];
-  for(const wid of on){ if(!W[wid]) continue; const inner=W[wid](); if(!inner){ if(wid==='streaks'||wid==='termgoals') hiddenEmpty.push(wid); continue; } h += `<div class="widget ${wid==='focus'||wid==='kpis'||wid==='momentum'||wid==='qmap'||wid==='gbmap'||wid==='attheat'||wid==='atttrend'?'wfull':''} ${wid==='kpis'?'wbare':''}" draggable="true" data-w="${wid}" style="${WIDGET_ACCENT[wid]?'border-top:3px solid '+WIDGET_ACCENT[wid]:''}">${inner}</div>`; }
+  for(const wid of on){ if(!W[wid]) continue; const inner=W[wid](); if(!inner){ if(wid==='streaks'||wid==='termgoals') hiddenEmpty.push(wid); continue; } h += `<div class="widget ${wid==='nextcall'||wid==='focus'||wid==='kpis'||wid==='momentum'||wid==='qmap'||wid==='gbmap'||wid==='attheat'||wid==='atttrend'?'wfull':''} ${wid==='kpis'?'wbare':''}" draggable="true" data-w="${wid}" style="${WIDGET_ACCENT[wid]?'border-top:3px solid '+WIDGET_ACCENT[wid]:''}">${inner}</div>`; }
   if(hiddenEmpty.length) h += `<div class="widget wfull no-print" style="padding:10px 14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span class="ai-sub">Nothing to show yet: ${hiddenEmpty.map(x=>x==='streaks'?'🔥 Streaks (need 3+ perfect sessions)':'🎯 Term goals').join(' · ')}</span>${hiddenEmpty.includes('termgoals')?'<button class="btn btn-o btn-sm" id="tgAdd" style="margin-left:auto">＋ Add term goal</button>':''}</div>`;
   h += `</div>`;
   const dmode=Dashboard.mode();
@@ -5590,6 +5592,7 @@ render(v){
   v.innerHTML = h;
   wireCommon(v);
   $$('[data-dmode]',v).forEach(b=>b.onclick=()=>{ Dashboard.setMode(b.dataset.dmode); Router.render(); });
+  CALLS.nextWire(v);
   if(dmode==='class'){ Dashboard.wireClass(v); return; }
   $('#tuitionBannerDraft',v) && ($('#tuitionBannerDraft',v).onclick=()=>{ d.settings.lastTuitionCheckMonth=nowYM; DB.save(); Tuition.draftAllReminders(); Router.render(); });
   $('#tuitionBannerDismiss',v) && ($('#tuitionBannerDismiss',v).onclick=()=>{ d.settings.lastTuitionCheckMonth=nowYM; DB.save(); toast('Dismissed — will check again next month'); Router.render(); });
@@ -5797,7 +5800,7 @@ const Dashboard = {_clk:null,
     const hdc=HD.cardHTML(); const list=stale.slice(0,3), sl=`<div class="card" style="margin-top:12px;padding:14px"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:700;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)">Longest since last update</div><button class="btn btn-ghost btn-sm" data-go="#/posupdate">All ${stale.length} →</button></div><div id="cdList" style="margin-top:4px">${list.length?list.map(r=>Dashboard.stRow(r.s)).join(''):'<div style="padding:14px 0;color:var(--ink3)">Everyone is current. 🎉</div>'}</div></div>`;
     const cel=Dashboard.bdayHTML(bdays);
     const plan=`<div class="widget" style="margin-top:12px">${weekHTML}</div>`;
-    return Dashboard.toggle('class')+hero+tiles+hdc+sl+cel+plan; },
+    return Dashboard.toggle('class')+CALLS.nextCardHTML()+hero+tiles+hdc+sl+cel+plan; },
   /* L2: this-week birthday list. Names are wrapped in <bdi> so an Arabic name can't scramble the English words around it. */
   bdayHTML(bdays){ if(!bdays||!bdays.length) return '';
     let list=bdays.filter(x=>x.in<=7), soon=false; if(!list.length){ list=bdays; soon=true; }
@@ -14450,14 +14453,15 @@ const CALLS={
   .cl-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface);position:relative;overflow:hidden;padding-inline-start:20px}.cl-row:before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--fc)}
   #toasts{z-index:9200}.cl-ov{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:14px}
   .cl-sheet{background:var(--surface);border-radius:22px;width:min(560px,100%);max-height:92vh;overflow:auto;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  .cl-blk[data-st=conf]::after{content:'✓';position:absolute;right:7px;top:3px;font-weight:800;font-size:13px;color:var(--ft,#fff)}.cl-blk[data-st=told]::after{content:'…';position:absolute;right:7px;top:0;font-weight:800;font-size:16px;color:var(--ft,#fff)}
   .cl-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:14px;border:1.5px solid var(--line2);background:var(--surface);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;font-family:inherit}.cl-btn.p{background:var(--green);color:#fff;border-color:var(--green)}.cl-btn.g{background:#d9ac54;color:#3a2a08;border-color:#d9ac54}
   .cl-res{flex:1;min-height:56px;border-radius:16px;border:2px solid;font-weight:800;font-size:16px;cursor:pointer;font-family:inherit}
   `; document.head.appendChild(st); },
   render(v){ CALLS.style(); const c=CALLS.cfg(); const today=new Date().getDay(); if(!CALLS.tab) CALLS.tab=CALLS.daySlots(today).length?'tonight':'week'; if(CALLS.day==null) CALLS.day=today;
     v.innerHTML=`<div class="ptl-h no-print"><h2>📞 Call schedule</h2><span class="sub">A time to call each family and hear the Qurʼān pass · ${c.per} min per student</span></div>
-      <div class="cl-bar"><span class="cl-tabs" role="tablist"><button data-cltab="tonight" class="${CALLS.tab==='tonight'?'on':''}">Calls</button><button data-cltab="week" class="${CALLS.tab==='week'?'on':''}">Week board</button></span>
+      <div class="cl-bar"><span class="cl-tabs" role="tablist"><button data-cltab="tonight" class="${CALLS.tab==='tonight'?'on':''}">Calls</button><button data-cltab="week" class="${CALLS.tab==='week'?'on':''}">Week board</button><button data-cltab="confirm" class="${CALLS.tab==='confirm'?'on':''}">Confirm</button></span>
       <span style="margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap"><button class="cl-btn" id="clShareBtn">↗ Share</button><button class="cl-btn" id="clSet">⚙ Hours & minutes</button>${CALLS.tab==='week'?'<button class="cl-btn p" id="clAuto">✨ Auto-fill</button>':''}</span></div>
-      ${CALLS.tab==='week'?CALLS.weekHTML():CALLS.dayHTML()}`;
+      ${CALLS.tab==='week'?CALLS.weekHTML():CALLS.tab==='confirm'?CALLS.confirmHTML():CALLS.dayHTML()}`;
     CALLS.wire(v); },
   weekHTML(){ const c=CALLS.cfg(), fams=CALLS.fams(), P=CALLS.PXM;
     const days=CALLS.ORDER.filter(d=>c.win[d]||fams.some(f=>c.slots[f.key]&&c.slots[f.key].dow===d));
@@ -14467,7 +14471,7 @@ const CALLS={
     const un=fams.filter(f=>!c.slots[f.key]);
     const cols=days.map(d=>{ const L=CALLS.daySlots(d), w=c.win[d];
       return `<div class="cl-col" data-cldow="${d}"><div class="cl-head">${CALLS.DOW[d].slice(0,3)}<small>${L.length?L.length+' famil'+(L.length>1?'ies':'y'):'open'}</small>${un.length&&w?`<button class="cl-dfill" data-cldfill="${d}" aria-label="Auto-fill ${CALLS.DOW[d]}" title="Auto-fill ${CALLS.DOW[d]}">✨</button>`:''}</div><div class="cl-body" style="height:${H}px">${hrs.map(m=>`<div class="cl-hr" style="top:${(m-lo)*P}px"></div>`).join('')}${w?`<div class="cl-win" style="top:${(CALLS.m(w[0])-lo)*P}px;height:${(CALLS.m(w[1])-CALLS.m(w[0]))*P}px"></div>`:''}${CALLS.noHTML(d,lo,hi,P)}
-      ${L.map(x=>{ const fc=famColor(x.f.key); return `<div class="cl-blk ${CALLS.overlap(d,x.f.key)?'bad':''}" data-clblk="${esc(x.f.key)}" style="--fc:${fc.c};--ft:${fc.t};top:${(x.a-lo)*P}px;height:${Math.max(42,(x.b-x.a)*P-3)}px"><b dir="auto"><bdi>${esc(x.f.label)}</bdi></b><small>${CALLS.t12(x.a)}–${CALLS.t12(x.b)} · ${x.f.members.length} ${x.f.members.length>1?'children':'child'}</small></div>`; }).join('')}</div></div>`; }).join('');
+      ${L.map(x=>{ const fc=famColor(x.f.key); return `<div class="cl-blk ${CALLS.overlap(d,x.f.key)?'bad':''}" data-clblk="${esc(x.f.key)}" data-st="${CALLS.nst(x.f).k}" style="--fc:${fc.c};--ft:${fc.t};top:${(x.a-lo)*P}px;height:${Math.max(42,(x.b-x.a)*P-3)}px"><b dir="auto"><bdi>${esc(x.f.label)}</bdi></b><small>${CALLS.t12(x.a)}–${CALLS.t12(x.b)} · ${x.f.members.length} ${x.f.members.length>1?'children':'child'}</small></div>`; }).join('')}</div></div>`; }).join('');
     return `<div class="cl-board"><div class="cl-axis"><div class="cl-head" style="border-right:0">&nbsp;</div><div style="position:relative;height:${H}px">${hrs.map(m=>`<span style="top:${(m-lo)*P}px">${CALLS.t12(m)}</span>`).join('')}</div></div>${cols}</div>
       <div class="card" style="margin-top:12px;padding:14px"><div style="font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)">Not scheduled · ${un.length} ${un.length===1?'family':'families'}</div>
       <div class="cl-tray">${un.length?un.map(f=>{ const fc=famColor(f.key); return `<button class="cl-chip ${CALLS.sel===f.key?'on':''}" data-clsel="${esc(f.key)}" style="--fc:${fc.c};--ft:${fc.t}"><bdi>${esc(f.label)}</bdi><i>${f.members.length*CALLS.cfg().per} min</i></button>`; }).join(''):'<span style="color:var(--ink3);font-size:13px">Everyone has a time. 🎉</span>'}</div>
@@ -14479,7 +14483,7 @@ const CALLS={
     const rows=L.map(x=>{ const fc=famColor(x.f.key), logged=x.f.members.filter(m=>(m.callLog||[]).some(e=>e.date===today)).length, ph=CALLS.phone(x.f);
       return `<div class="cl-row" style="--fc:${fc.c}"><div style="flex:none;width:70px"><div style="font-family:var(--f-display);font-weight:700;font-size:17px">${CALLS.t12(x.a)}</div><div style="font-size:11px;color:var(--ink3)">to ${CALLS.t12(x.b)}</div></div>
       <div style="flex:1;min-width:0"><div style="font-size:21px;line-height:1.25" dir="auto"><bdi>${esc(x.f.label)}</bdi></div><div dir="ltr" style="font-size:12.5px;color:var(--ink3);margin-top:2px">${x.f.members.length} ${x.f.members.length>1?'students':'student'} · ${x.b-x.a} min${isToday&&logged?` · <b style="color:var(--green)">${logged}/${x.f.members.length} done</b>`:''}</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px">${x.f.members.map(m=>{ const e=(m.callLog||[]).filter(z=>z.date===today).pop(), on=!!e; return `<button type="button" data-cllog="${m.id}" aria-label="Log call for ${esc(ptFirst(m))}" style="min-height:36px;padding:0 12px;border-radius:18px;border:1.5px ${on?'solid var(--green)':'dashed var(--line2)'};background:${on?'color-mix(in srgb,var(--green) 12%,var(--surface))':'var(--surface)'};color:${on?'var(--green)':'var(--ink2)'};font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit">${on?'✓':'📝'} <bdi>${esc(ptFirst(m))}</bdi>${on?' · '+({pass:'passed',redo:'redo',absent:'absent'})[e.res]:''}</button>`; }).join('')}</div></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;align-items:center">${CALLS.nchip(x.f)}${x.f.members.map(m=>{ const e=(m.callLog||[]).filter(z=>z.date===today).pop(), on=!!e; return `<button type="button" data-cllog="${m.id}" aria-label="Log call for ${esc(ptFirst(m))}" style="min-height:36px;padding:0 12px;border-radius:18px;border:1.5px ${on?'solid var(--green)':'dashed var(--line2)'};background:${on?'color-mix(in srgb,var(--green) 12%,var(--surface))':'var(--surface)'};color:${on?'var(--green)':'var(--ink2)'};font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit">${on?'✓':'📝'} <bdi>${esc(ptFirst(m))}</bdi>${on?' · '+({pass:'passed',redo:'redo',absent:'absent'})[e.res]:''}</button>`; }).join('')}</div></div>
       <div style="display:flex;gap:6px;align-items:center">${x.f.members.slice(0,3).map(m=>avatarHTML(m,'width:32px;height:32px;border-radius:50%;font-size:11px;margin-inline-start:-8px;border:2px solid var(--surface)')).join('')}</div>
       <button class="cl-btn p" data-clcall="${esc(x.f.key)}" style="background:${fc.c};border-color:${fc.c}">▶ Start call</button></div>`; }).join('');
     return `<div style="border-radius:20px;background:linear-gradient(140deg,#163c2b,#2a5c43);color:#fff;padding:14px 18px"><div style="font-size:10px;font-weight:700;letter-spacing:.12em;color:#d9ac54">${isToday?'TONIGHT':CALLS.DOW[d].toUpperCase()} · ${CALLS.DOW[d].toUpperCase().slice(0,3)} ${dt.toLocaleDateString('en-US',{month:'short',day:'numeric'}).toUpperCase()}</div><div style="font-weight:700;font-size:16px;margin-top:4px">${L.length} ${L.length===1?'family':'families'} · ${kids} students · about ${mins>=60?Math.floor(mins/60)+' h ':''}${mins%60?(mins%60)+' min':''}</div></div>
@@ -14490,6 +14494,10 @@ const CALLS={
     const set=$('#clSet',v); if(set) set.onclick=()=>CALLS.settings(v); const shb=$('#clShareBtn',v); if(shb) shb.onclick=()=>CALLS.shareSheet(v);
     const au=$('#clAuto',v); if(au) au.onclick=()=>CALLS.autofill(v);
     $$('[data-clcall]',v).forEach(b=>b.onclick=()=>CALLS.live(b.dataset.clcall,v));
+    $$('[data-clnst]',v).forEach(b=>b.onclick=e=>{ e.stopPropagation(); const f=CALLS.fams().find(x=>x.key===b.dataset.clnst); if(!f) return; const undo=CALLS.setN(f,CALLS.nextN(f)); toast(f.label+': '+({none:'not told',told:'told',conf:'confirmed'})[CALLS.nst(f).k],()=>{ undo(); keepY(()=>CALLS.render(v)); }); keepY(()=>CALLS.render(v)); });
+    const nset=(sel,k)=>$$(sel,v).forEach(b=>b.onclick=()=>{ const key=b.dataset[sel.slice(6,-1)]; const f=CALLS.fams().find(x=>x.key===key); if(!f) return; const undo=CALLS.setN(f,k); toast(f.label+': '+({none:'back to not told',told:'marked as told',conf:'confirmed'})[k],()=>{ undo(); keepY(()=>CALLS.render(v)); }); keepY(()=>CALLS.render(v)); });
+    nset('[data-cltold]','told'); nset('[data-clconf]','conf'); nset('[data-clrst]','none');
+    $$('[data-clsms]',v).forEach(a=>a.addEventListener('click',()=>{ const f=CALLS.fams().find(x=>x.key===a.dataset.clsms); if(!f) return; const k=CALLS.nst(f).k; if(k==='none'||k==='chg'){ CALLS.setN(f,'told'); setTimeout(()=>keepY(()=>CALLS.render(v)),700); } }));
     $$('[data-cllog]',v).forEach(b=>b.onclick=()=>CALLS.logOne(b.dataset.cllog,()=>keepY(()=>CALLS.render(v))));
     $$('[data-clsel]',v).forEach(b=>b.onclick=()=>{ CALLS.sel=CALLS.sel===b.dataset.clsel?'':b.dataset.clsel; CALLS.render(v); });
     $$('[data-cldfill]',v).forEach(b=>b.onclick=e=>{ e.stopPropagation(); CALLS.sel=''; CALLS.autofill(v,+b.dataset.cldfill); });
@@ -14504,17 +14512,69 @@ const CALLS={
       const cols=$$('.cl-col',v), col=cols.find(c=>{ const r=c.getBoundingClientRect(); return e.clientX>=r.left&&e.clientX<=r.right; }); const br=b.getBoundingClientRect();
       if(col){ const body=col.querySelector('.cl-body'), y=br.top-body.getBoundingClientRect().top; CALLS.place(key,+col.dataset.cldow,Math.max(0,CALLS._lo+Math.round(y/CALLS.PXM/5)*5)); } CALLS.render(v); });
     b.addEventListener('pointercancel',()=>{ st=null; b.style.transform=''; }); },
-  ov(html){ const o=document.createElement('div'); o.className='cl-ov'; o.innerHTML=`<div class="cl-sheet">${html}</div>`; o.addEventListener('click',e=>{ if(e.target===o) CALLS.close(o); }); ($('#overlays')||document.body).appendChild(o); return o; },
+  ov(html){ CALLS.style(); const o=document.createElement('div'); o.className='cl-ov'; o.innerHTML=`<div class="cl-sheet">${html}</div>`; o.addEventListener('click',e=>{ if(e.target===o) CALLS.close(o); }); ($('#overlays')||document.body).appendChild(o); return o; },
   close(o){ if(CALLS._tm){ clearInterval(CALLS._tm); CALLS._tm=null; } o.remove(); },
+
+  /* ---- Told / Confirmed: you tap it yourself, the app can't read replies ---- */
+  sig(f,sl){ return sl.dow+'|'+sl.start+'|'+CALLS.need(f); },
+  nst(f){ const c=CALLS.cfg(), sl=c.slots[f.key]; if(!sl) return {k:'none'}; const n=(c.notify||{})[f.key]; if(!n) return {k:'none'}; if(n.sig!==CALLS.sig(f,sl)) return {k:'chg'}; return {k:n.conf?'conf':'told'}; },
+  setN(f,k){ const c=CALLS.cfg(), sl=c.slots[f.key]; if(!sl) return ()=>{}; c.notify=c.notify||{}; const old=c.notify[f.key]?JSON.stringify(c.notify[f.key]):null, cur=c.notify[f.key]&&c.notify[f.key].sig===CALLS.sig(f,sl)?c.notify[f.key]:null;
+    if(k==='none') delete c.notify[f.key]; else if(k==='told') c.notify[f.key]={sig:CALLS.sig(f,sl),told:Date.now(),conf:0}; else c.notify[f.key]={sig:CALLS.sig(f,sl),told:(cur&&cur.told)||Date.now(),conf:Date.now()};
+    DB.save(); return ()=>{ if(old===null) delete c.notify[f.key]; else c.notify[f.key]=JSON.parse(old); DB.save(); }; },
+  nchip(f,full){ const k=CALLS.nst(f).k, M={none:['Not told yet','#6a6454','var(--surface)','var(--line2)'],chg:['Time changed · tell again','#a1341f','#fbeae6','#e0b3a8'],told:['Told · waiting for reply','#8a5a00','#fdf3dc','#e6c97a'],conf:['✓ Confirmed','#2f7d4f','#e4f2e9','#a9d1b8']}[k];
+    return `<button type="button" data-clnst="${esc(f.key)}" aria-label="${M[0]}. Tap to change" style="min-height:34px;padding:0 12px;border-radius:17px;border:1.5px solid ${M[3]};background:${M[2]};color:${M[1]};font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit">${M[0]}</button>`; },
+  nextN(f){ const k=CALLS.nst(f).k; return k==='conf'?'none':k==='told'?'conf':'told'; },
+  confirmHTML(){ const c=CALLS.cfg(), all=CALLS.fams().filter(f=>c.slots[f.key]); const ord=f=>CALLS.ORDER.indexOf(c.slots[f.key].dow)*2000+CALLS.m(c.slots[f.key].start); all.sort((a,b)=>ord(a)-ord(b));
+    const G={none:[],told:[],conf:[]}; all.forEach(f=>{ const k=CALLS.nst(f).k; G[k==='chg'?'none':k].push(f); });
+    const un=CALLS.fams().filter(f=>!c.slots[f.key]).length, tot=all.length, pct=tot?Math.round(G.conf.length/tot*100):0;
+    const row=(f)=>{ const sl=c.slots[f.key], fc=famColor(f.key), k=CALLS.nst(f).k, ph=CALLS.phone(f), sm=CALLS.sms(f,CALLS.remindText(f,sl));
+      const act=k==='conf'?`<button type="button" class="cl-btn" data-clrst="${esc(f.key)}">Undo</button>`
+        :k==='told'?`<button type="button" class="cl-btn p" data-clconf="${esc(f.key)}">✓ Confirmed</button>${sm?`<a class="cl-btn" data-clsms="${esc(f.key)}" data-keep="1" href="${esc(sm)}">💬 Nudge</a>`:''}<button type="button" class="cl-btn" data-clrst="${esc(f.key)}">Undo</button>`
+        :`${sm?`<a class="cl-btn p" data-clsms="${esc(f.key)}" href="${esc(sm)}">💬 Send time</a>`:''}<button type="button" class="cl-btn" data-cltold="${esc(f.key)}">${sm?'Mark told':'Mark as told'}</button>`;
+      return `<div class="cl-row" style="--fc:${fc.c}"><div style="flex:none;width:92px"><div style="font-weight:700;font-size:13px">${CALLS.DOW[sl.dow].slice(0,3)}</div><div style="font-family:var(--f-display);font-weight:700;font-size:16px">${CALLS.t12(CALLS.m(sl.start))}</div></div>
+        <div style="flex:1;min-width:0"><div style="font-size:20px;line-height:1.25" dir="auto"><bdi>${esc(f.label)}</bdi></div><div dir="ltr" style="font-size:12.5px;color:var(--ink3);margin-top:2px">${esc(CALLS.names(f))}${k==='chg'?' · <b style="color:#a1341f">time changed since you told them</b>':''}${ph?'':' · no phone on file'}</div></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${act}</div></div>`; };
+    const sec=(t,l,note)=>l.length?`<div style="margin-top:16px"><div style="font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:8px">${t} · ${l.length}</div>${note?`<div style="font-size:12.5px;color:var(--ink3);margin:-2px 0 8px">${note}</div>`:''}<div style="display:flex;flex-direction:column;gap:9px">${l.map(row).join('')}</div></div>`:'';
+    if(!tot) return `<div class="empty"><p>No call times yet. Give families a time on the Week board, then send it to them here.</p></div>`;
+    return `<div style="border-radius:20px;background:linear-gradient(140deg,#163c2b,#2a5c43);color:#fff;padding:14px 18px"><div style="font-size:10px;font-weight:700;letter-spacing:.12em;color:#d9ac54">CONFIRMATIONS</div><div style="font-size:21px;margin-top:2px">${G.conf.length} of ${tot} families confirmed</div><div style="height:8px;border-radius:4px;background:rgba(255,255,255,.2);margin-top:10px;overflow:hidden"><div style="height:100%;width:${pct}%;background:#d9ac54"></div></div><div style="font-size:12.5px;opacity:.9;margin-top:8px">${G.none.length} not told yet · ${G.told.length} waiting for a reply${un?' · '+un+' without a time':''}</div></div>
+      <div style="font-size:12.5px;color:var(--ink3);margin-top:10px;line-height:1.5">Tap <b>Send time</b> to open a text to the parent. The app can’t see replies, so tap <b>Confirmed</b> yourself when they answer. If you move a family’s time, they go back to “Not told”.</div>
+      ${sec('Not told yet',G.none)}${sec('Told · waiting for a reply',G.told)}${sec('Confirmed',G.conf)}`; },
+
+  /* ---- Dashboard: next call + today's list ---- */
+  nextCardHTML(bare){ try{ CALLS.style(); const c=CALLS.cfg(); if(!Object.keys(c.slots||{}).length) return ''; const now=new Date(), dow=now.getDay(), nm=now.getHours()*60+now.getMinutes(), tdy=CALL_TODAY();
+    const L=CALLS.daySlots(dow), done=x=>x.f.members.every(m=>(m.callLog||[]).some(e=>e.date===tdy)), left=L.filter(x=>!done(x));
+    let nx=left.find(x=>x.b>nm)||left[0]||null, mode='today';
+    if(!nx){ for(let i=1;i<=7&&!nx;i++){ const d=(dow+i)%7, l=CALLS.daySlots(d); if(l.length){ nx=l[0]; mode='later'; } } }
+    if(!nx) return '';
+    const f=nx.f, fc=famColor(f.key), ph=CALLS.phone(f), diff=nx.a-nm, par=CALLS.parent(f);
+    let big, sub, soon=false;
+    if(mode==='later'){ big=CALLS.DOW[nx.s.dow]+' · '+CALLS.t12(nx.a); sub='Next call — nothing left today'; }
+    else if(nm>=nx.a&&nm<nx.b){ big='Now'; sub='Scheduled '+CALLS.t12(nx.a)+' – '+CALLS.t12(nx.b); soon=true; }
+    else if(nm>=nx.b){ big='Not called yet'; sub='Was scheduled '+CALLS.t12(nx.a); soon=true; }
+    else { const h=Math.floor(diff/60), mi=diff%60; big='in '+(h?h+' h '+(mi?mi+' min':''):mi+' min'); sub='at '+CALLS.t12(nx.a)+' · '+CALLS.need(f)+' min'; soon=diff<=15; }
+    const txt=`As-salāmu ʿalaykum${par?' '+par:''}, this is Ustath Nur. We’ll be calling in a few minutes for ${CALLS.names(f)}. Please have the students ready with their Qurʼān.`, sm=CALLS.sms(f,txt);
+    const todayRows=mode==='today'?L.map(x=>{ const fc2=famColor(x.f.key), n=x.f.members.filter(m=>(m.callLog||[]).some(e=>e.date===tdy)).length, tot=x.f.members.length, isN=x===nx, dn=n===tot;
+      const st=dn?`<span style="color:#2f7d4f;font-weight:700">✓ Called</span>`:n?`<span style="color:#8a5a00;font-weight:700">${n} of ${tot} called</span>`:(isN?'<b style="color:var(--green)">Next</b>':''); const ns=CALLS.nst(x.f).k;
+      return `<div ${dn?'':`data-ncgo="${esc(x.f.key)}" role="button" tabindex="0"`} style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;border:1px solid var(--line);border-inline-start:6px solid ${fc2.c};background:var(--surface);${dn?'opacity:.6;':'cursor:pointer;'}min-height:48px"><span style="flex:none;width:64px;font-weight:700;font-size:14px">${CALLS.t12(x.a)}</span><span style="flex:1;min-width:0;font-size:17px" dir="auto"><bdi>${esc(x.f.label)}</bdi> <span dir="ltr" style="font-size:12px;color:var(--ink3)">· ${tot} ${tot>1?'students':'student'}</span></span><span style="font-size:12.5px">${st}</span>${ns==='conf'?'<span title="Confirmed" style="color:#2f7d4f">✓</span>':ns==='told'?'<span title="Told, waiting" style="color:#8a5a00">…</span>':''}</div>`; }).join(''):'';
+    return `<div ${bare?'':'class="card" '}id="ncCard" data-ncdow="${nx.s.dow}" style="${bare?'':'padding:14px 16px;border-top:4px solid '+fc.c}"><div style="font-size:10.5px;font-weight:700;letter-spacing:.12em;color:var(--ink3)">${mode==='later'?'NEXT CALL':'NEXT CALL'}${soon&&nm<nx.a?' · <span style="color:#b8860b">STARTING SOON</span>':''}</div>
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:6px"><div style="flex:1;min-width:200px"><div style="font-size:26px;line-height:1.2" dir="auto"><bdi>${esc(f.label)}</bdi></div><div style="font-size:13px;color:var(--ink3)">${esc(CALLS.names(f))}</div></div><div style="text-align:end"><div style="font-family:var(--f-display);font-size:28px;font-weight:700;color:${soon?'#b8860b':'var(--green)'}">${esc(big)}</div><div style="font-size:12.5px;color:var(--ink3)">${esc(sub)}</div></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="cl-btn p" data-ncgo="${esc(f.key)}" style="min-height:48px">▶ Start call</button>${ph?`<a class="cl-btn" href="tel:${ph}" style="min-height:48px">📞 Call</a>`:''}${sm&&mode==='today'?`<a class="cl-btn" href="${esc(sm)}" style="min-height:48px">💬 Starting soon</a>`:''}<span style="margin-inline-start:auto;align-self:center">${CALLS.nchip(f)}</span></div>
+      ${todayRows?`<div style="font-size:10.5px;font-weight:700;letter-spacing:.1em;color:var(--ink3);margin:16px 0 8px">TODAY · ${L.length} ${L.length===1?'FAMILY':'FAMILIES'}</div><div style="display:flex;flex-direction:column;gap:7px">${todayRows}</div>`:''}</div>`; }catch(e){ return ''; } },
+  nextWire(v){ const go=k=>{ if(!k) return; CALLS.live(k,v,()=>Router.render()); };
+    $$('[data-ncgo]',v).forEach(b=>{ b.onclick=()=>go(b.dataset.ncgo); b.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(b.dataset.ncgo); } }; });
+    $$('#ncCard [data-clnst]',v).forEach(b=>b.onclick=()=>{ const f=CALLS.fams().find(x=>x.key===b.dataset.clnst); if(!f) return; const undo=CALLS.setN(f,CALLS.nextN(f)); toast(f.label+': '+({none:'not told',told:'told',conf:'confirmed'})[CALLS.nst(f).k],()=>{ undo(); Router.render(); }); Router.render(); });
+    clearInterval(CALLS._nct); if($('#ncCard',v)) CALLS._nct=setInterval(()=>{ if(!$('#ncCard')){ clearInterval(CALLS._nct); return; } if(document.querySelector('.cl-ov')) return; const old0=$('#ncCard'); const h=CALLS.nextCardHTML(!old0.classList.contains('card')); const w=document.createElement('div'); w.innerHTML=h; const nw=w.firstElementChild, old=$('#ncCard'); if(nw&&old&&old.outerHTML!==nw.outerHTML){ old.replaceWith(nw); CALLS.nextWire(v); } },30000); },
   sms(f,text){ const d=CALLS.phone(f); return d?'sms:'+d+'?&body='+encodeURIComponent(text):''; },
   remindText(f,s){ const par=CALLS.parent(f); return `As-salāmu ʿalaykum${par?' '+par:''}, this is Ustath Nur. Your call-and-pass time is ${CALLS.DOW[s.dow]} at ${CALLS.t12(CALLS.m(s.start))} for ${CALLS.names(f)} (about ${CALLS.need(f)} minutes). Please keep the students ready with their Qurʼān. Reply to confirm, or tell me if another time works better.`; },
   slotSheet(key,v){ const f=CALLS.fams().find(x=>x.key===key), c=CALLS.cfg(), s=c.slots[key]; if(!f||!s) return; const fc=famColor(key), a=CALLS.m(s.start), ph=CALLS.phone(f), sm=CALLS.sms(f,CALLS.remindText(f,s));
     const o=CALLS.ov(`<div style="border-radius:16px;background:${fc.c};color:#fff;padding:14px 16px"><div style="font-size:10px;font-weight:700;letter-spacing:.12em;opacity:.85">FAMILY</div><div style="font-size:26px"><bdi>${esc(f.label)}</bdi></div><div style="font-size:13px;opacity:.9">${f.members.map(ptFirst).map(esc).join(' · ')}</div></div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px"><label style="font-size:12px;font-weight:700">Day<select id="clD" style="width:100%;margin-top:4px">${CALLS.ORDER.map(d=>`<option value="${d}" ${d===s.dow?'selected':''}>${CALLS.DOW[d]}</option>`).join('')}</select></label><label style="font-size:12px;font-weight:700">Start<input id="clS" type="time" step="60" value="${CALLS.hm(a)}" style="width:100%;margin-top:4px"></label><label style="font-size:12px;font-weight:700">Min each<input id="clP" type="number" min="1" max="180" inputmode="numeric" value="${s.per||c.per}" style="width:100%;margin-top:4px"></label></div>
-      <div style="font-size:13px;color:var(--ink3);margin-top:8px">${f.members.length} ${f.members.length>1?'children':'child'} · ${CALLS.need(f)} min · ends ${CALLS.t12(a+CALLS.need(f))}</div>
+      <div style="font-size:13px;color:var(--ink3);margin-top:8px">${f.members.length} ${f.members.length>1?'children':'child'} · ${CALLS.need(f)} min · ends ${CALLS.t12(a+CALLS.need(f))}</div><div style="margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:12px;font-weight:700;color:var(--ink3)">PARENT</span><span id="clNs">${CALLS.nchip(f)}</span></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="cl-btn p" id="clOk">Save</button><button class="cl-btn g" id="clGo">▶ Start call</button>${sm?`<a class="cl-btn" href="${esc(sm)}">💬 Text reminder</a>`:''}${ph?`<a class="cl-btn" href="tel:${ph}">📞 Call</a>`:''}<button class="cl-btn" id="clRm" style="color:var(--bad)">Remove time</button><button class="cl-btn" id="clX" style="margin-inline-start:auto">Close</button></div>${ph?'':'<div style="font-size:12px;color:var(--ink3);margin-top:8px">No parent phone on file for this family.</div>'}`);
     $('#clGo',o).onclick=()=>{ CALLS.close(o); CALLS.live(key,v); };
-    $('#clX',o).onclick=()=>CALLS.close(o); $('#clRm',o).onclick=()=>{ delete c.slots[key]; DB.save(); CALLS.close(o); CALLS.render(v); };
+    { const tog=()=>{ CALLS.setN(f,CALLS.nextN(f)); $('#clNs',o).innerHTML=CALLS.nchip(f); $('#clNs [data-clnst]',o).onclick=tog; }; $('#clNs [data-clnst]',o).onclick=tog; }
+    { const sa=$('a[href^="sms:"]',o); if(sa) sa.addEventListener('click',()=>{ if(CALLS.nst(f).k==='none'||CALLS.nst(f).k==='chg'){ CALLS.setN(f,'told'); $('#clNs',o).innerHTML=CALLS.nchip(f); } }); }
+    $('#clX',o).onclick=()=>CALLS.close(o); $('#clRm',o).onclick=()=>{ delete c.slots[key]; if(c.notify) delete c.notify[key]; DB.save(); CALLS.close(o); CALLS.render(v); };
     $('#clOk',o).onclick=()=>{ s.dow=+$('#clD',o).value; s.start=$('#clS',o).value||s.start; s.per=Math.max(1,Math.min(180,+$('#clP',o).value||c.per)); if(s.per===c.per) delete s.per; DB.save(); CALLS.close(o); CALLS.render(v); }; },
   settings(v){ const c=CALLS.cfg(), cp=x=>JSON.parse(JSON.stringify(x));
     const S={per:c.per,buf:c.buf,win:cp(c.win),salah:cp(c.salah),blocks:cp(c.blocks),clr:false}, o=CALLS.ov(''), sh=o.firstElementChild, PR=[['fajr','Fajr'],['dhuhr','Dhuhr'],['asr','Asr'],['maghrib','Maghrib'],['isha','Isha']];
