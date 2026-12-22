@@ -1363,7 +1363,7 @@ a,button,input,select,textarea,[data-go],label{touch-action:manipulation;-webkit
       <h1>AMAN Central<span class="ar">المدرسة النورية</span></h1>
     </div>
     <nav class="nav" id="nav"></nav>
-    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 143<span id="foot-count" hidden>0</span></div>
+    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 144<span id="foot-count" hidden>0</span></div>
   </aside>
   <nav id="tabbar" aria-label="Quick navigation"><a href="#/dashboard" data-tb="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>Home</a><a href="#/students" data-tb="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.5-6 7-6s6.2 2 7 6"/></svg>Students</a><a href="#" data-tb="classmode" id="tbClass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></svg>Class Mode</a><a href="#/posupdate" data-tb="posupdate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>Quick update</a><a href="#" data-tb="more" id="tbMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</a></nav>
 
@@ -14405,7 +14405,21 @@ const CALLS={
   cfg(){ const st=DB.data.settings; const c=st.calls=st.calls||{}; if(!c.per) c.per=20; if(c.buf==null) c.buf=5; if(!c.slots) c.slots={};
     if(!c.v126){ const old=c.win&&Object.keys(c.win).length===4&&[1,2,3,4].every(d=>c.win[d]&&c.win[d][0]==='18:00'&&c.win[d][1]==='21:00'); if(!c.win||old) c.win={}; const D=CALLS.DEFWIN(); Object.keys(D).forEach(d=>{ if(!c.win[d]) c.win[d]=D[d]; }); c.v126=1; }
     if(!c.salah) c.salah={on:{fajr:1,dhuhr:1,asr:1,maghrib:1,isha:1},len:30,jum:90};
-    if(!c.blocks) c.blocks=[{id:'work',label:'Work',days:[1,2,3,4,5],start:'08:00',end:'17:00'}]; return c; },
+    if(!c.blocks) c.blocks=[{id:'work',label:'Work',days:[1,2,3,4,5],start:'08:00',end:'17:00'}];
+    CALLS.sweep(c); return c; },
+  /* Each call time belongs to one real date (c.slots[k].d). Once that day is over the time is cleared, so every week starts empty. Last week's times are kept in c.last for a one-tap copy. */
+  isoOf(dt){ return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0'); },
+  occ(dow,past){ const d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+(past?-((d.getDay()-dow+7)%7):((dow-d.getDay()+7)%7))); return CALLS.isoOf(d); },
+  sweep(c){ const t=CALL_TODAY(), legacy=!c.v144; let gone=null;
+    Object.keys(c.slots).forEach(k=>{ const sl=c.slots[k]; if(!sl) return;
+      if(!sl.d) sl.d=CALLS.occ(sl.dow,legacy);
+      else if(new Date(sl.d+'T12:00').getDay()!==sl.dow) sl.d=CALLS.occ(sl.dow,false);
+      if(sl.d<t){ gone=gone||{}; gone[k]={dow:sl.dow,start:sl.start,per:sl.per}; delete c.slots[k]; if(c.notify) delete c.notify[k]; } });
+    c.v144=1;
+    if(gone){ const recent=c.last&&c.last.when&&((new Date(t+'T12:00')-new Date(c.last.when+'T12:00'))/864e5)<=6; c.last={when:t,slots:Object.assign({},recent?c.last.slots:{},gone)}; try{ DB.save(); }catch(e){} } },
+  lastCount(){ const c=CALLS.cfg(); if(!c.last||!c.last.slots) return 0; const have=new Set(CALLS.fams().map(f=>f.key)); return Object.keys(c.last.slots).filter(k=>have.has(k)&&!c.slots[k]).length; },
+  restoreLast(v){ const c=CALLS.cfg(); if(!c.last) return; const have=new Set(CALLS.fams().map(f=>f.key)), added=[]; Object.keys(c.last.slots).forEach(k=>{ if(have.has(k)&&!c.slots[k]){ const o=c.last.slots[k]; c.slots[k]={dow:o.dow,start:o.start}; if(o.per) c.slots[k].per=o.per; added.push(k); } });
+    DB.save(); toast('Copied '+added.length+' call time'+(added.length===1?'':'s')+' from last week',()=>{ added.forEach(k=>delete c.slots[k]); DB.save(); CALLS.render(v); }); CALLS.render(v); },
   DEFWIN(){ const w={6:['09:00','20:00'],0:['09:00','20:00']}; [1,2,3,4,5].forEach(d=>w[d]=['17:30','21:00']); return w; },
   /* prayer times for Coon Rapids, MN (ISNA: Fajr and Isha at 15 degrees, standard Asr) - minutes after midnight, local clock */
   salahTimes(dt){ const lat=45.12, lon=-93.29, r=Math.PI/180, tz=(()=>{ try{ const t=new Date(Date.UTC(dt.getFullYear(),dt.getMonth(),dt.getDate(),18)), P={}; new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(t).forEach(x=>P[x.type]=+x.value); return (Date.UTC(P.year,P.month-1,P.day,P.hour,P.minute)-t.getTime())/36e5; }catch(e){ return -dt.getTimezoneOffset()/60; } })(), fix=(x,n)=>((x%n)+n)%n;
@@ -14460,7 +14474,7 @@ const CALLS={
   render(v){ CALLS.style(); const c=CALLS.cfg(); const today=new Date().getDay(); if(!CALLS.tab) CALLS.tab=CALLS.daySlots(today).length?'tonight':'week'; if(CALLS.day==null) CALLS.day=today;
     v.innerHTML=`<div class="ptl-h no-print"><h2>📞 Call schedule</h2><span class="sub">A time to call each family and hear the Qurʼān pass · ${c.per} min per student</span></div>
       <div class="cl-bar"><span class="cl-tabs" role="tablist"><button data-cltab="tonight" class="${CALLS.tab==='tonight'?'on':''}">Calls</button><button data-cltab="week" class="${CALLS.tab==='week'?'on':''}">Week board</button><button data-cltab="confirm" class="${CALLS.tab==='confirm'?'on':''}">Confirm</button></span>
-      <span style="margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap"><button class="cl-btn" id="clShareBtn">↗ Share</button><button class="cl-btn" id="clSet">⚙ Hours & minutes</button>${CALLS.tab==='week'?'<button class="cl-btn p" id="clAuto">✨ Auto-fill</button>':''}</span></div>
+      <span style="margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap"><button class="cl-btn" id="clShareBtn">↗ Share</button><button class="cl-btn" id="clSet">⚙ Hours & minutes</button>${CALLS.lastCount()?`<button class="cl-btn" id="clCopy">↺ Copy last week (${CALLS.lastCount()})</button>`:''}${CALLS.tab==='week'?'<button class="cl-btn p" id="clAuto">✨ Auto-fill</button>':''}</span></div>
       ${CALLS.tab==='week'?CALLS.weekHTML():CALLS.tab==='confirm'?CALLS.confirmHTML():CALLS.dayHTML()}`;
     CALLS.wire(v); },
   weekHTML(){ const c=CALLS.cfg(), fams=CALLS.fams(), P=CALLS.PXM;
@@ -14488,11 +14502,12 @@ const CALLS={
       <button class="cl-btn p" data-clcall="${esc(x.f.key)}" style="background:${fc.c};border-color:${fc.c}">▶ Start call</button></div>`; }).join('');
     return `<div style="border-radius:20px;background:linear-gradient(140deg,#163c2b,#2a5c43);color:#fff;padding:14px 18px"><div style="font-size:10px;font-weight:700;letter-spacing:.12em;color:#d9ac54">${isToday?'TONIGHT':CALLS.DOW[d].toUpperCase()} · ${CALLS.DOW[d].toUpperCase().slice(0,3)} ${dt.toLocaleDateString('en-US',{month:'short',day:'numeric'}).toUpperCase()}</div><div style="font-weight:700;font-size:16px;margin-top:4px">${L.length} ${L.length===1?'family':'families'} · ${kids} students · about ${mins>=60?Math.floor(mins/60)+' h ':''}${mins%60?(mins%60)+' min':''}</div></div>
       <div class="cl-bar" style="margin-top:12px;gap:6px">${chips}</div>
-      ${CALLS.dayBlocksHTML(d)}<div style="display:flex;flex-direction:column;gap:9px">${rows||`<div class="empty"><p>Nobody is scheduled for ${CALLS.DOW[d]}. Open the Week board to give families a time.</p></div>`}</div>${stuLaterNote()}`; },
+      ${CALLS.dayBlocksHTML(d)}<div style="display:flex;flex-direction:column;gap:9px">${rows||`<div class="empty"><p>Nobody is scheduled for ${CALLS.DOW[d]}. ${CALLS.lastCount()?'Tap “Copy last week” above to bring back last week’s times, or open':'Open'} the Week board to give families a time.</p></div>`}</div>${stuLaterNote()}`; },
   wire(v){ $$('[data-cltab]',v).forEach(b=>b.onclick=()=>{ CALLS.tab=b.dataset.cltab; CALLS.render(v); });
     $$('[data-clday]',v).forEach(b=>b.onclick=()=>{ CALLS.day=+b.dataset.clday; CALLS.render(v); });
     const set=$('#clSet',v); if(set) set.onclick=()=>CALLS.settings(v); const shb=$('#clShareBtn',v); if(shb) shb.onclick=()=>CALLS.shareSheet(v);
     const au=$('#clAuto',v); if(au) au.onclick=()=>CALLS.autofill(v);
+    const cp=$('#clCopy',v); if(cp) cp.onclick=()=>CALLS.restoreLast(v);
     $$('[data-clcall]',v).forEach(b=>b.onclick=()=>CALLS.live(b.dataset.clcall,v));
     $$('[data-clnst]',v).forEach(b=>b.onclick=e=>{ e.stopPropagation(); const f=CALLS.fams().find(x=>x.key===b.dataset.clnst); if(!f) return; const undo=CALLS.setN(f,CALLS.nextN(f)); toast(f.label+': '+({none:'not told',told:'told',conf:'confirmed'})[CALLS.nst(f).k],()=>{ undo(); keepY(()=>CALLS.render(v)); }); keepY(()=>CALLS.render(v)); });
     const nset=(sel,k)=>$$(sel,v).forEach(b=>b.onclick=()=>{ const key=b.dataset[sel.slice(6,-1)]; const f=CALLS.fams().find(x=>x.key===key); if(!f) return; const undo=CALLS.setN(f,k); toast(f.label+': '+({none:'back to not told',told:'marked as told',conf:'confirmed'})[k],()=>{ undo(); keepY(()=>CALLS.render(v)); }); keepY(()=>CALLS.render(v)); });
