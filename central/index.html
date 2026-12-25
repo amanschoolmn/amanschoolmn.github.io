@@ -1363,7 +1363,7 @@ a,button,input,select,textarea,[data-go],label{touch-action:manipulation;-webkit
       <h1>AMAN Central<span class="ar">المدرسة النورية</span></h1>
     </div>
     <nav class="nav" id="nav"></nav>
-    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 144<span id="foot-count" hidden>0</span></div>
+    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 147<span id="foot-count" hidden>0</span></div>
   </aside>
   <nav id="tabbar" aria-label="Quick navigation"><a href="#/dashboard" data-tb="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>Home</a><a href="#/students" data-tb="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.5-6 7-6s6.2 2 7 6"/></svg>Students</a><a href="#" data-tb="classmode" id="tbClass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></svg>Class Mode</a><a href="#/posupdate" data-tb="posupdate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>Quick update</a><a href="#" data-tb="more" id="tbMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</a></nav>
 
@@ -1433,7 +1433,13 @@ const isAllergyPositive = hasRealAnswer; // alias kept at allergy-specific call 
 // string into local calendar components now goes through this instead of
 // calling `new Date(iso)` directly.
 const parseLocalDate = iso => { const [y,m,d] = iso.slice(0,10).split('-').map(Number); return new Date(y, m-1, d); };
-const fmtDate = iso => { if(!iso) return '—'; return parseLocalDate(iso).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); };
+/* ---- one date style everywhere: month/day/year ---- */
+(function(){ const T=Date.prototype.toLocaleDateString;
+  Date.prototype.toLocaleDateString=function(loc,o){ if(o&&typeof o==='object'&&!o.dateStyle){ const n=Object.assign({},o); const hasDay=!!n.day, hasYear=!!n.year;
+      if(n.month&&(hasDay||(hasYear&&n.month==='numeric'))){ n.month='2-digit'; if(n.day) n.day='2-digit'; if(n.weekday==='long') n.weekday='short'; }
+      return T.call(this,'en-US',n); }
+    if(!o) return T.call(this,'en-US',{month:'2-digit',day:'2-digit',year:'numeric'}); return T.call(this,'en-US',o); }; })();
+const fmtDate = iso => { if(!iso) return '—'; return parseLocalDate(iso).toLocaleDateString('en-US',{month:'2-digit',day:'2-digit',year:'numeric'}); };
 // Date of birth specifically is always shown as numeric Month/Day/Year
 // (e.g. 01/23/2016) — asked for directly 2026-09, distinct from fmtDate's
 // "Jan 23, 2016" style used everywhere else. Storage stays ISO
@@ -2454,6 +2460,8 @@ function wireTimeWheel(container, id){
   });
   if(allTouched()) sync();
 }
+/* outgoing letters/messages: first + last name only (drop middle names) */
+function admFL(name){ const t=(name||'').trim().split(/\s+/).filter(Boolean); return t.length>2?t[0]+' '+t[t.length-1]:t.join(' '); }
 function admFirstName(name){ const t=(name||'').trim(); return t.split(/\s+/)[0] || t; }
 function admSplitAddress(addr){
   addr = (addr||'').trim();
@@ -3614,7 +3622,7 @@ html,body{background:#3c3c3c;font-family:'Amiri Arabic','EB Garamond',serif;-web
 // it's being generated.
 function renderHifzCertificate(d){
   const today = new Date();
-  const dateStr = today.getDate()+' '+SOTM_MONTHS[today.getMonth()]+' '+today.getFullYear();
+  const dateStr = String(today.getMonth()+1).padStart(2,'0')+'/'+String(today.getDate()).padStart(2,'0')+'/'+today.getFullYear();
   return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><style>${AMIRI_AR_CSS}</style><title>Ḥifẓ Certificate — ${esc(d.name)}</title>
 <style>${certSharedCss('#1F4E9B','#15356B')}</style></head>
 <body>
@@ -4921,14 +4929,15 @@ const Router = {
     if(prev && prev!==hash && prev!=='#/'){ const L=this.stack[this.stack.length-1]; if(!L||L.hash!==prev) this.stack.push({hash:prev,y:window.scrollY||0}); if(this.stack.length>30) this.stack.shift(); }
     this.current = hash;
     try{ if(location.hash!==hash) history.replaceState(null,'',hash); }catch(e){}
-    this.render(); window.scrollTo(0,0); },
-  back(){ const p=this.stack.pop(); if(!p) return; this.current=p.hash; try{ history.replaceState(null,'',p.hash); }catch(e){} this.render(); requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo(0,p.y||0))); },
+    this._fresh=true; this.render(); window.scrollTo(0,0); },
+  back(){ const p=this.stack.pop(); if(!p) return; this.current=p.hash; try{ history.replaceState(null,'',p.hash); }catch(e){} this._fresh=true; this.render(); requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo(0,p.y||0))); },
   updBack(){ const b=$('#backBtn'); if(!b) return; const p=this.stack[this.stack.length-1]; b.hidden=!p; if(p){ const id=(p.hash.slice(2).split('/')[0])||'dashboard', m=Registry.get(id); b.querySelector('span').textContent=m?m.name:'Back'; } },
   parse(){ const h=((this.current!==null?this.current:location.hash)||'#/').slice(2); const [id,param]=h.split('/'); return {id:id||'dashboard', param:param?decodeURIComponent(param):null}; },
   render(){
     const {id,param} = this.parse();
     if(SUB_MODE){ const g=SubMode.guard(id,param); if(g){ this.current=g; try{ history.replaceState(null,'',g); }catch(e){} return this.render(); } }
     const m = Registry.get(id) || Registry.get('dashboard');
+    const _rk=id+'/'+(param||''), _keep=(!this._fresh&&this._rk===_rk)?(window.scrollY||document.documentElement.scrollTop||0):0; this._fresh=false; this._rk=_rk;
     try{ Rewards.check(); }catch(e){ console.error('rewards',e); }
     const v = $('#view'); v.innerHTML='';
     m.render(v, param);
@@ -4963,9 +4972,11 @@ const Router = {
       if(on) on.scrollIntoView({block:'nearest', inline:'nearest'});
     });
     Layout.apply(v);
+    /* redraw in place (edit, filter, save) keeps your scroll position */
+    if(_keep>0){ window.scrollTo(0,_keep); requestAnimationFrame(()=>{ if(Math.abs((window.scrollY||0)-_keep)>2) window.scrollTo(0,_keep); }); setTimeout(()=>{ if(Math.abs((window.scrollY||0)-_keep)>2) window.scrollTo(0,_keep); },120); }
   }
 };
-window.addEventListener('hashchange', ()=>{ Router.current = location.hash; Router.render(); window.scrollTo(0,0); });
+window.addEventListener('hashchange', ()=>{ Router.current = location.hash; Router._fresh=true; Router.render(); window.scrollTo(0,0); });
 
 /* ---------- search engine ---------- */
 const Search = {
@@ -14418,8 +14429,8 @@ const CALLS={
     c.v144=1;
     if(gone){ const recent=c.last&&c.last.when&&((new Date(t+'T12:00')-new Date(c.last.when+'T12:00'))/864e5)<=6; c.last={when:t,slots:Object.assign({},recent?c.last.slots:{},gone)}; try{ DB.save(); }catch(e){} } },
   lastCount(){ const c=CALLS.cfg(); if(!c.last||!c.last.slots) return 0; const have=new Set(CALLS.fams().map(f=>f.key)); return Object.keys(c.last.slots).filter(k=>have.has(k)&&!c.slots[k]).length; },
-  restoreLast(v){ const c=CALLS.cfg(); if(!c.last) return; const have=new Set(CALLS.fams().map(f=>f.key)), added=[]; Object.keys(c.last.slots).forEach(k=>{ if(have.has(k)&&!c.slots[k]){ const o=c.last.slots[k]; c.slots[k]={dow:o.dow,start:o.start}; if(o.per) c.slots[k].per=o.per; added.push(k); } });
-    DB.save(); toast('Copied '+added.length+' call time'+(added.length===1?'':'s')+' from last week',()=>{ added.forEach(k=>delete c.slots[k]); DB.save(); CALLS.render(v); }); CALLS.render(v); },
+  restoreLast(v,quiet){ const c=CALLS.cfg(); if(!c.last) return; const have=new Set(CALLS.fams().map(f=>f.key)), added=[]; Object.keys(c.last.slots).forEach(k=>{ if(have.has(k)&&!c.slots[k]){ const o=c.last.slots[k]; c.slots[k]={dow:o.dow,start:o.start}; if(o.per) c.slots[k].per=o.per; added.push(k); } });
+    DB.save(); if(quiet){ toast('Copied '+added.length+' call time'+(added.length===1?'':'s')+' from last week',()=>{ added.forEach(k=>delete c.slots[k]); DB.save(); }); return added.length; } toast('Copied '+added.length+' call time'+(added.length===1?'':'s')+' from last week',()=>{ added.forEach(k=>delete c.slots[k]); DB.save(); CALLS.render(v); }); CALLS.render(v); },
   DEFWIN(){ const w={6:['09:00','20:00'],0:['09:00','20:00']}; [1,2,3,4,5].forEach(d=>w[d]=['17:30','21:00']); return w; },
   /* prayer times for Coon Rapids, MN (ISNA: Fajr and Isha at 15 degrees, standard Asr) - minutes after midnight, local clock */
   salahTimes(dt){ const lat=45.12, lon=-93.29, r=Math.PI/180, tz=(()=>{ try{ const t=new Date(Date.UTC(dt.getFullYear(),dt.getMonth(),dt.getDate(),18)), P={}; new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(t).forEach(x=>P[x.type]=+x.value); return (Date.UTC(P.year,P.month-1,P.day,P.hour,P.minute)-t.getTime())/36e5; }catch(e){ return -dt.getTimezoneOffset()/60; } })(), fix=(x,n)=>((x%n)+n)%n;
@@ -14473,9 +14484,9 @@ const CALLS={
   `; document.head.appendChild(st); },
   render(v){ CALLS.style(); const c=CALLS.cfg(); const today=new Date().getDay(); if(!CALLS.tab) CALLS.tab=CALLS.daySlots(today).length?'tonight':'week'; if(CALLS.day==null) CALLS.day=today;
     v.innerHTML=`<div class="ptl-h no-print"><h2>📞 Call schedule</h2><span class="sub">A time to call each family and hear the Qurʼān pass · ${c.per} min per student</span></div>
-      <div class="cl-bar"><span class="cl-tabs" role="tablist"><button data-cltab="tonight" class="${CALLS.tab==='tonight'?'on':''}">Calls</button><button data-cltab="week" class="${CALLS.tab==='week'?'on':''}">Week board</button><button data-cltab="confirm" class="${CALLS.tab==='confirm'?'on':''}">Confirm</button></span>
-      <span style="margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap"><button class="cl-btn" id="clShareBtn">↗ Share</button><button class="cl-btn" id="clSet">⚙ Hours & minutes</button>${CALLS.lastCount()?`<button class="cl-btn" id="clCopy">↺ Copy last week (${CALLS.lastCount()})</button>`:''}${CALLS.tab==='week'?'<button class="cl-btn p" id="clAuto">✨ Auto-fill</button>':''}</span></div>
-      ${CALLS.tab==='week'?CALLS.weekHTML():CALLS.tab==='confirm'?CALLS.confirmHTML():CALLS.dayHTML()}`;
+      <div class="cl-bar"><span class="cl-tabs" role="tablist"><button data-cltab="tonight" class="${CALLS.tab==='tonight'?'on':''}">Calls</button><button data-cltab="week" class="${CALLS.tab==='week'?'on':''}">Week board</button><button data-cltab="confirm" class="${CALLS.tab==='confirm'?'on':''}">Confirm</button><button data-cltab="report" class="${CALLS.tab==='report'?'on':''}">Reports</button></span>
+      <span style="margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap"><button class="cl-btn p" id="clPlan">🗓 Plan weekend</button><button class="cl-btn" id="clShareBtn">↗ Share</button><button class="cl-btn" id="clSet">⚙ Hours & minutes</button>${CALLS.lastCount()?`<button class="cl-btn" id="clCopy">↺ Copy last week (${CALLS.lastCount()})</button>`:''}${CALLS.tab==='week'?'<button class="cl-btn p" id="clAuto">✨ Auto-fill</button>':''}</span></div>
+      ${CALLS.tab==='week'?CALLS.weekHTML():CALLS.tab==='confirm'?CALLS.confirmHTML():CALLS.tab==='report'?CALLS.reportHTML():CALLS.dayHTML()}`;
     CALLS.wire(v); },
   weekHTML(){ const c=CALLS.cfg(), fams=CALLS.fams(), P=CALLS.PXM;
     const days=CALLS.ORDER.filter(d=>c.win[d]||fams.some(f=>c.slots[f.key]&&c.slots[f.key].dow===d));
@@ -14508,6 +14519,12 @@ const CALLS={
     const set=$('#clSet',v); if(set) set.onclick=()=>CALLS.settings(v); const shb=$('#clShareBtn',v); if(shb) shb.onclick=()=>CALLS.shareSheet(v);
     const au=$('#clAuto',v); if(au) au.onclick=()=>CALLS.autofill(v);
     const cp=$('#clCopy',v); if(cp) cp.onclick=()=>CALLS.restoreLast(v);
+    const pl=$('#clPlan',v); if(pl) pl.onclick=()=>CALLS.plan(v);
+    const sa=$('#clSendAll',v); if(sa) sa.onclick=()=>CALLS.sendQueue(v);
+    $$('[data-clrep]',v).forEach(b=>b.onclick=()=>CALLS.reportSheet(v,b.dataset.clrep));
+    const rn=$('#clRepNext',v); if(rn) rn.onclick=()=>{ const R=CALLS.repRange(), rp=CALLS.cfg().reports||{}, nx=CALLS.fams().find(f=>!(rp[f.key]&&rp[f.key].from===R.from&&rp[f.key].sent)); if(nx) CALLS.reportSheet(v,nx.key); };
+    $$('[data-clrf]',v).forEach(b=>b.onclick=()=>{ const R=CALLS.repRange(); if(b.dataset.clrf==='sat') R.from=CALLS.repFrom(); else R.from=CALLS.addDays(CALL_TODAY(),-13); keepY(()=>CALLS.render(v)); });
+    const rf=$('#clRepFrom',v); if(rf) rf.onchange=()=>{ if(rf.value){ CALLS.repRange().from=rf.value; keepY(()=>CALLS.render(v)); } };
     $$('[data-clcall]',v).forEach(b=>b.onclick=()=>CALLS.live(b.dataset.clcall,v));
     $$('[data-clnst]',v).forEach(b=>b.onclick=e=>{ e.stopPropagation(); const f=CALLS.fams().find(x=>x.key===b.dataset.clnst); if(!f) return; const undo=CALLS.setN(f,CALLS.nextN(f)); toast(f.label+': '+({none:'not told',told:'told',conf:'confirmed'})[CALLS.nst(f).k],()=>{ undo(); keepY(()=>CALLS.render(v)); }); keepY(()=>CALLS.render(v)); });
     const nset=(sel,k)=>$$(sel,v).forEach(b=>b.onclick=()=>{ const key=b.dataset[sel.slice(6,-1)]; const f=CALLS.fams().find(x=>x.key===key); if(!f) return; const undo=CALLS.setN(f,k); toast(f.label+': '+({none:'back to not told',told:'marked as told',conf:'confirmed'})[k],()=>{ undo(); keepY(()=>CALLS.render(v)); }); keepY(()=>CALLS.render(v)); });
@@ -14551,12 +14568,12 @@ const CALLS={
         <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${act}</div></div>`; };
     const sec=(t,l,note)=>l.length?`<div style="margin-top:16px"><div style="font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:8px">${t} · ${l.length}</div>${note?`<div style="font-size:12.5px;color:var(--ink3);margin:-2px 0 8px">${note}</div>`:''}<div style="display:flex;flex-direction:column;gap:9px">${l.map(row).join('')}</div></div>`:'';
     if(!tot) return `<div class="empty"><p>No call times yet. Give families a time on the Week board, then send it to them here.</p></div>`;
-    return `<div style="border-radius:20px;background:linear-gradient(140deg,#163c2b,#2a5c43);color:#fff;padding:14px 18px"><div style="font-size:10px;font-weight:700;letter-spacing:.12em;color:#d9ac54">CONFIRMATIONS</div><div style="font-size:21px;margin-top:2px">${G.conf.length} of ${tot} families confirmed</div><div style="height:8px;border-radius:4px;background:rgba(255,255,255,.2);margin-top:10px;overflow:hidden"><div style="height:100%;width:${pct}%;background:#d9ac54"></div></div><div style="font-size:12.5px;opacity:.9;margin-top:8px">${G.none.length} not told yet · ${G.told.length} waiting for a reply${un?' · '+un+' without a time':''}</div></div>
+    return `<div style="border-radius:20px;background:linear-gradient(140deg,#163c2b,#2a5c43);color:#fff;padding:14px 18px"><div style="font-size:10px;font-weight:700;letter-spacing:.12em;color:#d9ac54">CONFIRMATIONS</div><div style="font-size:21px;margin-top:2px">${G.conf.length} of ${tot} families confirmed</div><div style="height:8px;border-radius:4px;background:rgba(255,255,255,.2);margin-top:10px;overflow:hidden"><div style="height:100%;width:${pct}%;background:#d9ac54"></div></div><div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap"><div style="font-size:12.5px;opacity:.9;flex:1">${G.none.length} not told yet · ${G.told.length} waiting for a reply${un?' · '+un+' without a time':''}</div>${G.none.length?`<button type="button" class="cl-btn" id="clSendAll" style="background:#d9ac54;color:#163c2b;border-color:#d9ac54;min-height:46px">💬 Send all times (${G.none.length}) ▸</button>`:''}</div></div>
       <div style="font-size:12.5px;color:var(--ink3);margin-top:10px;line-height:1.5">Tap <b>Send time</b> to open a text to the parent. The app can’t see replies, so tap <b>Confirmed</b> yourself when they answer. If you move a family’s time, they go back to “Not told”.</div>
       ${sec('Not told yet',G.none)}${sec('Told · waiting for a reply',G.told)}${sec('Confirmed',G.conf)}`; },
 
   /* ---- Dashboard: next call + today's list ---- */
-  nextCardHTML(bare){ try{ CALLS.style(); const c=CALLS.cfg(); if(!Object.keys(c.slots||{}).length) return ''; const now=new Date(), dow=now.getDay(), nm=now.getHours()*60+now.getMinutes(), tdy=CALL_TODAY();
+  nextCardHTML(bare){ try{ CALLS.style(); const c=CALLS.cfg(); if(!Object.keys(c.slots||{}).length){ return CALLS.fams().length?`<div ${bare?'':'class="card" '}id="ncCard" style="${bare?'':'padding:14px 16px;'}display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><div style="font-size:10.5px;font-weight:700;letter-spacing:.12em;color:var(--ink3)">CALL SCHEDULE</div><div style="font-size:20px;margin-top:2px">No call times for this weekend yet</div></div><button type="button" class="cl-btn p" data-ncplan style="min-height:48px">🗓 Plan weekend</button></div>`:''; } const now=new Date(), dow=now.getDay(), nm=now.getHours()*60+now.getMinutes(), tdy=CALL_TODAY();
     const L=CALLS.daySlots(dow), done=x=>x.f.members.every(m=>(m.callLog||[]).some(e=>e.date===tdy)), left=L.filter(x=>!done(x));
     let nx=left.find(x=>x.b>nm)||left[0]||null, mode='today';
     if(!nx){ for(let i=1;i<=7&&!nx;i++){ const d=(dow+i)%7, l=CALLS.daySlots(d); if(l.length){ nx=l[0]; mode='later'; } } }
@@ -14576,9 +14593,158 @@ const CALLS={
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="cl-btn p" data-ncgo="${esc(f.key)}" style="min-height:48px">▶ Start call</button>${ph?`<a class="cl-btn" href="tel:${ph}" style="min-height:48px">📞 Call</a>`:''}${sm&&mode==='today'?`<a class="cl-btn" href="${esc(sm)}" style="min-height:48px">💬 Starting soon</a>`:''}<span style="margin-inline-start:auto;align-self:center">${CALLS.nchip(f)}</span></div>
       ${todayRows?`<div style="font-size:10.5px;font-weight:700;letter-spacing:.1em;color:var(--ink3);margin:16px 0 8px">TODAY · ${L.length} ${L.length===1?'FAMILY':'FAMILIES'}</div><div style="display:flex;flex-direction:column;gap:7px">${todayRows}</div>`:''}</div>`; }catch(e){ return ''; } },
   nextWire(v){ const go=k=>{ if(!k) return; CALLS.live(k,v,()=>Router.render()); };
+    $$('[data-ncplan]',v).forEach(b=>b.onclick=()=>CALLS.plan(v,()=>Router.render()));
     $$('[data-ncgo]',v).forEach(b=>{ b.onclick=()=>go(b.dataset.ncgo); b.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(b.dataset.ncgo); } }; });
     $$('#ncCard [data-clnst]',v).forEach(b=>b.onclick=()=>{ const f=CALLS.fams().find(x=>x.key===b.dataset.clnst); if(!f) return; const undo=CALLS.setN(f,CALLS.nextN(f)); toast(f.label+': '+({none:'not told',told:'told',conf:'confirmed'})[CALLS.nst(f).k],()=>{ undo(); Router.render(); }); Router.render(); });
     clearInterval(CALLS._nct); if($('#ncCard',v)) CALLS._nct=setInterval(()=>{ if(!$('#ncCard')){ clearInterval(CALLS._nct); return; } if(document.querySelector('.cl-ov')) return; const old0=$('#ncCard'); const h=CALLS.nextCardHTML(!old0.classList.contains('card')); const w=document.createElement('div'); w.innerHTML=h; const nw=w.firstElementChild, old=$('#ncCard'); if(nw&&old&&old.outerHTML!==nw.outerHTML){ old.replaceWith(nw); CALLS.nextWire(v); } },30000); },
+  /* ================= build 145: send queue, weekly reports, weekend planner ================= */
+  /* ---- shared: what happened for a student ---- */
+  hist(m){ const d=DB.data, by={};
+    (m.callLog||[]).forEach(e=>{ by[e.date]={date:e.date,res:e.res==='pass'?'pass':e.res==='redo'?'redo':'absent'}; });
+    Object.keys(d.progress||{}).forEach(day=>{ const p=(d.progress[day]||{})[m.id]; if(!p) return; if(p.quran==='PASS') by[day]={date:day,res:'pass'}; else if(p.quran==='FAIL') by[day]={date:day,res:'redo'}; });
+    Object.keys(d.attendance||{}).forEach(day=>{ const a=(d.attendance[day]||{})[m.id]; if((a==='A'||a==='E')&&!by[day]) by[day]={date:day,res:'absent',exc:a==='E'}; });
+    return Object.values(by).sort((a,b)=>b.date.localeCompare(a.date)); },
+  posText(m){ try{ const L=POS.lvl(m); if(L===3){ const st=hifzStats(m); return QS[st.cur].name+(st.exactAyah&&st.ayah?' · āyah '+st.ayah:''); } if(L===2) return 'Muṣḥaf page '+((m.mus&&m.mus.page)||1); return 'Green Book page '+((m.gb&&m.gb.page)||1); }catch(e){ return ''; } },
+  weekData(m,from,to){ const h=CALLS.hist(m).filter(x=>x.date>=from&&x.date<=to), l=h[0]||null; let hw=null,cw=null; const P=DB.data.progress||{};
+    Object.keys(P).filter(k=>k>=from&&k<=to).sort().reverse().forEach(day=>{ const p=(P[day]||{})[m.id]; if(!p) return; if(!hw&&p.hw&&!(p.hw==='EXC'&&(p.auto||[]).includes('hw'))) hw=p.hw; if(!cw&&p.cw&&!(p.cw==='EXC'&&(p.auto||[]).includes('cw'))) cw=p.cw; });
+    return {res:l?l.res:'none',exc:!!(l&&l.exc),passes:h.filter(x=>x.res==='pass').length,hw,cw,pos:CALLS.posText(m)}; },
+  repFrom(){ const d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()-((d.getDay()-6+7)%7)); return CALLS.isoOf(d); },
+  repRange(){ const r=CALLS.rep=CALLS.rep||{}; if(!r.from) r.from=CALLS.repFrom(); r.to=CALL_TODAY(); return r; },
+  reportText(f,from,to,goal){ const par=CALLS.parent(f), c=CALLS.cfg(), sl=c.slots[f.key], W={DONE:'done',INC:'incomplete',EXC:'excused'};
+    const L=['As-salāmu ʿalaykum'+(par?' '+par:'')+', here is this week’s update from Ustath Nur.',''];
+    f.members.forEach(m=>{ const w=CALLS.weekData(m,from,to), n=ptFirst(m); let s;
+      if(w.res==='pass') s=n+' passed'+(w.passes>1?' ('+w.passes+' times)':'')+'. Now at '+w.pos+'.';
+      else if(w.res==='redo') s=n+' needs to repeat this week’s portion. Still at '+w.pos+'.';
+      else if(w.res==='absent') s=n+' was '+(w.exc?'excused':'absent')+' this time. Still at '+w.pos+'.';
+      else s=n+' did not have a call this week. Now at '+w.pos+'.';
+      const ex=[]; if(w.hw) ex.push('homework '+W[w.hw]); if(w.cw) ex.push('classwork '+W[w.cw]); if(ex.length){ const t=ex.join(', '); s+=' '+t.charAt(0).toUpperCase()+t.slice(1)+'.'; }
+      L.push('• '+s); });
+    if(goal) L.push('','Goal for next week: '+goal);
+    if(sl&&sl.d&&sl.d>=CALL_TODAY()) L.push('','Next call: '+CALLS.DOW[sl.dow]+' at '+CALLS.t12(CALLS.m(sl.start))+'.');
+    L.push('','Jazākum Allāhu khayran. — Ustath Nur'); return L.join('\n'); },
+  async reportCanvas(f,from,to,goal){ const W=1080, M=36, fc=famColor(f.key), ms=f.members;
+    try{ await (typeof AMAN_ASSETS_READY!=='undefined'?AMAN_ASSETS_READY:null); }catch(e){} const logo=await CALLS.loadImg((typeof AMAN_ASSET!=='undefined')&&(AMAN_ASSET.crest||AMAN_ASSET.badge||AMAN_ASSET.certLogo));
+    try{ await Promise.all(['700 30px "Playfair Display"','400 40px Amiri','700 24px Inter'].map(x=>document.fonts.load(x))); }catch(e){}
+    const D=ms.map(m=>({m,w:CALLS.weekData(m,from,to)})), nxt=(CALLS.cfg().slots[f.key]||{}), hasNext=!!(nxt.d&&nxt.d>=CALL_TODAY());
+    const headH=230, cardH=292, goalH=goal?150:0, nextH=hasNext?84:0, footH=130, H=headH+D.length*(cardH+18)+goalH+nextH+footH;
+    const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
+    const rr=(x,y,w,h,r)=>{ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); };
+    g.fillStyle='#fffdf6'; g.fillRect(0,0,W,H); g.fillStyle='#1f4a37'; g.fillRect(0,0,W,headH-24); rr(0,headH-64,W,64,0); g.fill();
+    g.textBaseline='alphabetic'; g.fillStyle='#d9ac54'; g.font='700 24px Inter, sans-serif'; if('letterSpacing' in g) g.letterSpacing='4px'; g.fillText('AL-MADRASATU AN-NURIYYAH',M+6,66); if('letterSpacing' in g) g.letterSpacing='0px';
+    if(logo){ const L=156, k=Math.min(L/logo.width,L/logo.height), lw=logo.width*k, lh=logo.height*k; g.drawImage(logo,W-M-L/2-lw/2,30+(L-lh)/2,lw,lh); }
+    g.fillStyle='#f3e6c4'; g.font='700 70px "Playfair Display", Georgia, serif'; g.fillText('Weekly progress',M+6,146);
+    const fd=iso=>new Date(iso+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}); g.fillStyle='rgba(255,255,255,.82)'; g.font='500 30px Inter, sans-serif'; g.fillText(from===to?fd(from):fd(from)+' – '+fd(to),M+6,196);
+    const photos={}; for(const x of D) if(x.m.photo) photos[x.m.id]=await CALLS.loadImg(x.m.photo);
+    const PILL={pass:['Passed','#e4f2e9','#2f7d4f'],redo:['Repeat','#fdf3dc','#8a5a00'],absent:null,none:['No call this week','#efeadb','#6a6454']}, HWW={DONE:'done',INC:'incomplete',EXC:'excused'};
+    let y=headH+4;
+    for(const {m,w} of D){ g.fillStyle='#ffffff'; rr(M,y,W-2*M,cardH,28); g.fill(); g.save(); rr(M,y,W-2*M,cardH,28); g.clip(); g.fillStyle=fc.c; g.globalAlpha=.1; g.fillRect(M,y,W-2*M,cardH); g.globalAlpha=1; g.fillStyle=fc.c; g.fillRect(M,y,14,cardH); g.restore(); g.strokeStyle=fc.c; g.lineWidth=3; rr(M,y,W-2*M,cardH,28); g.stroke();
+      const cx=M+100, cy=y+88, r0=52; g.save(); g.beginPath(); g.arc(cx,cy,r0,0,7); g.closePath(); g.fillStyle=fc.c; g.fill(); g.clip(); const im=photos[m.id]; if(im){ const k=Math.max(2*r0/im.width,2*r0/im.height); g.drawImage(im,cx-im.width*k/2,cy-im.height*k/2,im.width*k,im.height*k); } else { g.fillStyle='#fff'; g.font='400 56px Amiri, serif'; g.textAlign='center'; g.fillText(String(ptFirst(m)).charAt(0),cx,cy+18); g.textAlign='left'; } g.restore(); g.beginPath(); g.arc(cx,cy,r0,0,7); g.lineWidth=5; g.strokeStyle='#fff'; g.stroke();
+      g.fillStyle='#25291f'; g.font='400 54px Amiri, serif'; g.textAlign='left'; g.fillText(ptFirst(m),M+176,y+82);
+      const P=w.res==='absent'?[w.exc?'Excused':'Absent',w.exc?'#e0edf5':'#fbeae6',w.exc?'#2b6c8a':'#a1341f']:PILL[w.res]; g.font='700 24px Inter, sans-serif'; const pw=g.measureText(P[0]).width+40; g.fillStyle=P[1]; rr(M+176,y+102,pw,40,20); g.fill(); g.fillStyle=P[2]; g.fillText(P[0],M+196,y+130);
+      g.fillStyle='#6a6454'; g.font='700 20px Inter, sans-serif'; if('letterSpacing' in g) g.letterSpacing='3px'; g.fillText(w.res==='pass'?'NOW AT':'STILL AT',M+40,y+184); if('letterSpacing' in g) g.letterSpacing='0px';
+      g.fillStyle='#25291f'; g.font='700 38px "Playfair Display", Georgia, serif'; g.fillText(w.pos,M+40,y+228);
+      const ex=[]; if(w.hw) ex.push('Homework '+HWW[w.hw]); if(w.cw) ex.push('Classwork '+HWW[w.cw]); if(w.passes>1) ex.push(w.passes+' passes this week'); g.fillStyle='#6a6454'; g.font='500 26px Inter, sans-serif'; g.fillText(ex.length?ex.join('  ·  '):' ',M+40,y+268);
+      y+=cardH+18; }
+    if(goal){ g.fillStyle='#faf1da'; rr(M,y,W-2*M,goalH-18,26); g.fill(); g.strokeStyle='#e6c97a'; g.lineWidth=2; g.stroke(); g.fillStyle='#7a5410'; g.font='700 20px Inter, sans-serif'; if('letterSpacing' in g) g.letterSpacing='3px'; g.fillText('GOAL FOR NEXT WEEK',M+34,y+44); if('letterSpacing' in g) g.letterSpacing='0px';
+      g.fillStyle='#25291f'; g.font='600 32px Inter, sans-serif'; const words=String(goal).split(/\s+/); let line='', ly=y+92; words.forEach(wd=>{ const t=line?line+' '+wd:wd; if(g.measureText(t).width>W-2*M-70&&line){ g.fillText(line,M+34,ly); ly+=42; line=wd; } else line=t; }); g.fillText(line,M+34,ly); y+=goalH; }
+    if(hasNext){ g.fillStyle='#1f4a37'; g.font='700 30px Inter, sans-serif'; g.fillText('Next call: '+CALLS.DOW[nxt.dow]+' at '+CALLS.t12(CALLS.m(nxt.start)),M+10,y+44); y+=nextH; }
+    g.fillStyle='#6a6454'; g.font='500 26px Inter, sans-serif'; g.textAlign='center'; g.fillText('Jazākum Allāhu khayran — reply here with any questions.',W/2,y+54); g.textAlign='left';
+    return cv; },
+  reportHTML(){ const c=CALLS.cfg(), R=CALLS.repRange(), all=CALLS.fams(), rp=c.reports||{}; const sent=f=>rp[f.key]&&rp[f.key].from===R.from&&rp[f.key].sent;
+    const nS=all.filter(sent).length, fd=iso=>new Date(iso+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}), sat=CALLS.repFrom();
+    const chip=(k,t,on)=>`<button type="button" class="cl-btn ${on?'p':''}" data-clrf="${k}" style="min-height:38px;padding:0 12px;font-size:13px">${t}</button>`;
+    const two=new Date(); two.setDate(two.getDate()-13); const t14=CALLS.isoOf(two);
+    const pill=(w)=>{ const M={pass:['Passed','#e4f2e9','#2f7d4f'],redo:['Repeat','#fdf3dc','#8a5a00'],absent:[w.exc?'Excused':'Absent','#fbeae6','#a1341f'],none:['No call','#efeadb','#6a6454']}[w.res]; return `<span style="padding:2px 9px;border-radius:10px;background:${M[1]};color:${M[2]};font-weight:700;font-size:11.5px">${M[0]}</span>`; };
+    const rows=all.map(f=>{ const fc=famColor(f.key), s=sent(f); return `<div class="cl-row" style="--fc:${fc.c}"><div style="flex:1;min-width:0"><div style="font-size:20px;line-height:1.25" dir="auto"><bdi>${esc(f.label)}</bdi></div><div style="display:flex;gap:6px 10px;flex-wrap:wrap;margin-top:4px;font-size:12.5px;color:var(--ink2)" dir="ltr">${f.members.map(m=>`<span>${esc(ptFirst(m))} ${pill(CALLS.weekData(m,R.from,R.to))}</span>`).join('')}</div></div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><span style="font-size:12.5px;font-weight:700;color:${s?'#2f7d4f':'var(--ink3)'}">${s?'✓ Sent':'Not sent'}</span><button type="button" class="cl-btn ${s?'':'p'}" data-clrep="${esc(f.key)}">${s?'Open':'Write'}</button></div></div>`; }).join('');
+    return `<div style="border-radius:20px;background:linear-gradient(140deg,#163c2b,#2a5c43);color:#fff;padding:14px 18px"><div style="font-size:10px;font-weight:700;letter-spacing:.12em;color:#d9ac54">WEEKLY REPORTS</div><div style="font-size:21px;margin-top:2px">${nS} of ${all.length} families sent</div><div style="height:8px;border-radius:4px;background:rgba(255,255,255,.2);margin-top:10px;overflow:hidden"><div style="height:100%;width:${all.length?Math.round(nS/all.length*100):0}%;background:#d9ac54"></div></div><div style="display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap"><span style="font-size:12.5px;opacity:.9;flex:1">Covers ${fd(R.from)} – ${fd(R.to)}. Each report comes from what you logged in that time.</span>${nS<all.length?'<button type="button" class="cl-btn" id="clRepNext" style="background:#d9ac54;color:#163c2b;border-color:#d9ac54">Next family ▸</button>':''}</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px"><span style="font-size:12px;font-weight:700;color:var(--ink3)">PERIOD</span>${chip('sat','Since Saturday ('+fd(sat)+')',R.from===sat)}${chip('14','Last 14 days',R.from===t14)}<input type="date" id="clRepFrom" value="${R.from}" max="${R.to}" style="height:38px;border:1.5px solid var(--line2);border-radius:12px;padding:0 10px;font:inherit;background:var(--surface)"></div>
+      <div style="display:flex;flex-direction:column;gap:9px;margin-top:14px">${rows||'<div class="empty"><p>No families yet.</p></div>'}</div>`; },
+  reportSheet(v,key){ const c=CALLS.cfg(), R=CALLS.repRange(), f=CALLS.fams().find(x=>x.key===key); if(!f) return; c.reports=c.reports||{}; const rec=c.reports[key]=(c.reports[key]&&c.reports[key].from===R.from)?c.reports[key]:{from:R.from,goal:''};
+    const o=CALLS.ov(''), sh=o.firstElementChild; let txt=CALLS.reportText(f,R.from,R.to,rec.goal), edited=false, urlI='', fileI=null, seq=0;
+    const mark=()=>{ if(!rec.sent){ rec.sent=Date.now(); DB.save(); } };
+    const draw=()=>{ const sm=CALLS.sms(f,txt); sh.innerHTML=`<div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><div style="font-size:22px" dir="auto"><bdi>${esc(f.label)}</bdi></div><div style="font-size:12.5px;color:var(--ink3)">${esc(CALLS.names(f))} · weekly report${rec.sent?' · <b style="color:#2f7d4f">sent</b>':''}</div></div><button class="cl-btn" id="rpX" style="min-height:38px">Close</button></div>
+      <div style="font-size:10.5px;font-weight:700;letter-spacing:.12em;color:var(--ink3);margin:14px 0 6px">GOAL FOR NEXT WEEK (one line, optional)</div><input id="rpGoal" value="${esc(rec.goal||'')}" placeholder="e.g. Revise madd rules, read 10–16 twice" style="width:100%;height:48px;border:1.5px solid var(--line2);border-radius:12px;padding:0 12px;font:inherit;background:var(--surface)">
+      <div style="font-size:10.5px;font-weight:700;letter-spacing:.12em;color:var(--ink3);margin:14px 0 6px">MESSAGE</div><textarea id="rpTxt" rows="9" style="width:100%;border:1.5px solid var(--line2);border-radius:12px;padding:10px 12px;font:inherit;line-height:1.45;background:var(--surface)">${esc(txt)}</textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${sm?`<a class="cl-btn p" id="rpSms" href="${esc(sm)}" style="min-height:50px">💬 Send as text</a>`:`<button type="button" class="cl-btn p" id="rpSent" style="min-height:50px">No phone — mark as sent</button><button type="button" class="cl-btn" id="rpCopy">Copy text</button>`}<button type="button" class="cl-btn" id="rpImg">🖼 Image</button><button type="button" class="cl-btn" id="rpPdf">📄 PDF</button><button type="button" class="cl-btn" id="rpNext" style="margin-inline-start:auto">Next family ▸</button></div>
+      <div id="rpOut" style="margin-top:12px"></div>`;
+      $('#rpX',sh).onclick=()=>{ CALLS.close(o); keepY(()=>CALLS.render(v)); };
+      $('#rpGoal',sh).oninput=e=>{ rec.goal=e.target.value.trim(); DB.save(); if(!edited){ txt=CALLS.reportText(f,R.from,R.to,rec.goal); $('#rpTxt',sh).value=txt; const a=$('#rpSms',sh); if(a) a.href=CALLS.sms(f,txt); } };
+      $('#rpTxt',sh).oninput=e=>{ edited=true; txt=e.target.value; const a=$('#rpSms',sh); if(a) a.href=CALLS.sms(f,txt); };
+      const sa=$('#rpSms',sh); if(sa) sa.addEventListener('click',()=>{ mark(); setTimeout(()=>{ if(document.body.contains(o)) draw(); },700); });
+      const sn=$('#rpSent',sh); if(sn) sn.onclick=()=>{ mark(); toast('Marked as sent'); draw(); };
+      const cp=$('#rpCopy',sh); if(cp) cp.onclick=async()=>{ try{ await navigator.clipboard.writeText(txt); toast('Copied'); }catch(e){ toast('Could not copy'); } };
+      const mk=async(pdf)=>{ const out=$('#rpOut',sh); out.innerHTML='<div style="color:var(--ink3)">Creating…</div>'; try{ const cv=await CALLS.reportCanvas(f,R.from,R.to,rec.goal), blob=pdf?await CALLS.pdfBlob(cv):await new Promise(r=>cv.toBlob(r,'image/png')), name='AMAN-weekly-report.'+(pdf?'pdf':'png'), url=URL.createObjectURL(blob), file=new File([blob],name,{type:blob.type});
+          out.innerHTML=`${pdf?`<div style="padding:12px;border:1px solid var(--line);border-radius:14px;font-weight:700">📄 ${name} ready (${Math.round(blob.size/1024)} KB)</div>`:`<img src="${url}" alt="Weekly report preview" style="width:100%;max-height:50vh;object-fit:contain;border:1px solid var(--line);border-radius:14px;background:#fff">`}<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="cl-btn p" id="rpShare">📤 Share</button><a class="cl-btn" href="${url}" download="${name}">⬇ Save</a></div>`;
+          $('#rpShare',sh).onclick=async()=>{ try{ if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:'Weekly progress'}); mark(); } else toast('Sharing is not available here. Use Save, then attach it.'); }catch(e){ if(e&&e.name!=='AbortError') toast('Could not open the share sheet. Use Save.'); } };
+        }catch(e){ out.innerHTML='<div style="color:var(--bad)">Could not create it: '+esc(e.message)+'</div>'; } };
+      $('#rpImg',sh).onclick=()=>mk(false); $('#rpPdf',sh).onclick=()=>mk(true);
+      $('#rpNext',sh).onclick=()=>{ const nx=CALLS.fams().find(x=>x.key!==key&&!(c.reports[x.key]&&c.reports[x.key].from===R.from&&c.reports[x.key].sent)); CALLS.close(o); if(nx) CALLS.reportSheet(v,nx.key); else { toast('All families done'); keepY(()=>CALLS.render(v)); } };
+    }; draw(); },
+
+  /* ---- send-all-times queue ---- */
+  sendList(){ const c=CALLS.cfg(), ord=f=>CALLS.ORDER.indexOf(c.slots[f.key].dow)*2000+CALLS.m(c.slots[f.key].start); return CALLS.fams().filter(f=>c.slots[f.key]).sort((a,b)=>ord(a)-ord(b)); },
+  sendQueue(v,after){ const c=CALLS.cfg(), skipped=new Set(); const o=CALLS.ov(''), sh=o.firstElementChild; let edited=null, ek='';
+    const fin=()=>{ CALLS.close(o); if(after) after(); else keepY(()=>CALLS.render(v)); };
+    const draw=()=>{ const L=CALLS.sendList(), tot=L.length, tell=f=>['none','chg'].includes(CALLS.nst(f).k), toGo=L.filter(f=>tell(f)&&!skipped.has(f.key)), cur=toGo[0], done=L.filter(f=>!tell(f)).length;
+      const row=f=>{ const sl=c.slots[f.key], k=CALLS.nst(f).k, ph=CALLS.phone(f); const st=!tell(f)?['✓ '+(k==='conf'?'Confirmed':'Sent'),'#2f7d4f']:skipped.has(f.key)?['Skipped','#8a5a00']:f===cur?['Up next','var(--green)']:!ph?['No phone — mark by hand','#a1341f']:['Waiting','var(--ink3)'];
+        return `<div style="display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:10px;border:1px solid var(--line);background:${!tell(f)?'color-mix(in srgb,#2f7d4f 9%,var(--surface))':f===cur?'var(--surface)':'var(--surface)'};${f===cur?'border-color:var(--green);':''}min-height:36px"><span style="width:84px;font-weight:700;font-size:12.5px">${CALLS.DOW[sl.dow].slice(0,3)} ${CALLS.t12(CALLS.m(sl.start))}</span><span style="flex:1;min-width:0;font-size:17px" dir="auto"><bdi>${esc(f.label)}</bdi></span><span style="font-size:12px;font-weight:700;color:${st[1]}">${st[0]}</span></div>`; };
+      let card;
+      if(!cur){ card=`<div style="padding:22px 16px;text-align:center;border:1.5px solid var(--line);border-radius:18px;background:var(--surface)"><div style="font-size:34px">✓</div><div style="font-size:19px;font-weight:700;margin-top:6px">${skipped.size?'That’s everyone you didn’t skip':'Everyone has been told'}</div><div style="font-size:13px;color:var(--ink3);margin-top:6px">Replies come in your messages. When a parent answers, tap <b>Confirmed</b> on the Confirm tab.</div>${skipped.size?`<button type="button" class="cl-btn" id="sqAgain" style="margin-top:12px">Go back to the ${skipped.size} skipped</button>`:''}</div>`; }
+      else { const sl=c.slots[cur.key], ph=CALLS.phone(cur); if(ek!==cur.key){ edited=CALLS.remindText(cur,sl); ek=cur.key; } const sm=CALLS.sms(cur,edited);
+        card=`<div style="border:2px solid ${famColor(cur.key).c};border-radius:18px;padding:14px 16px;background:var(--surface)"><div style="font-size:10.5px;font-weight:700;letter-spacing:.12em;color:var(--ink3)">NEXT UP · ${CALLS.DOW[sl.dow].toUpperCase()} ${CALLS.t12(CALLS.m(sl.start)).toUpperCase()}</div><div style="font-size:30px;line-height:1.25;margin-top:4px" dir="auto"><bdi>${esc(cur.label)}</bdi></div><div style="font-size:12.5px;color:var(--ink3)">${esc(CALLS.names(cur))} · ${CALLS.need(cur)} min</div>
+          <textarea id="sqTxt" rows="5" style="width:100%;margin-top:10px;border:1.5px solid var(--line2);border-radius:12px;padding:10px 12px;font:inherit;line-height:1.45;background:var(--surface2,#fffdf6)">${esc(edited)}</textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${sm?`<a class="cl-btn p" id="sqGo" href="${esc(sm)}" style="min-height:54px;flex:1;justify-content:center;font-size:15px">💬 Open text and mark as told</a>`:`<button type="button" class="cl-btn p" id="sqHand" style="min-height:54px;flex:1;justify-content:center;font-size:15px">No phone on file — I told them, mark as told</button>`}<button type="button" class="cl-btn" id="sqSkip" style="min-height:54px">Skip</button></div></div>`; }
+      sh.innerHTML=`<div style="display:flex;align-items:center;gap:10px"><h3 style="margin:0;flex:1">Send call times</h3><span style="padding:5px 12px;border-radius:15px;background:var(--green);color:#fff;font-weight:700;font-size:12.5px">${done} of ${tot} told</span><button class="cl-btn" id="sqX" style="min-height:38px">Close</button></div>
+        <div style="height:9px;border-radius:5px;background:var(--line);margin:10px 0 14px;overflow:hidden"><div style="height:100%;width:${tot?Math.round(done/tot*100):0}%;background:var(--green)"></div></div>${card}
+        <div style="font-size:10.5px;font-weight:700;letter-spacing:.12em;color:var(--ink3);margin:16px 0 8px">QUEUE</div><div style="display:flex;flex-direction:column;gap:6px;max-height:34vh;overflow:auto">${L.map(row).join('')}</div>`;
+      $('#sqX',sh).onclick=fin; const ag=$('#sqAgain',sh); if(ag) ag.onclick=()=>{ skipped.clear(); draw(); };
+      if(cur){ $('#sqTxt',sh).oninput=e=>{ edited=e.target.value; const a=$('#sqGo',sh); if(a) a.href=CALLS.sms(cur,edited); };
+        const go=$('#sqGo',sh); if(go) go.addEventListener('click',()=>{ CALLS.setN(cur,'told'); setTimeout(()=>{ if(document.body.contains(o)) draw(); },700); });
+        const hd=$('#sqHand',sh); if(hd) hd.onclick=()=>{ CALLS.setN(cur,'told'); draw(); };
+        $('#sqSkip',sh).onclick=()=>{ skipped.add(cur.key); draw(); }; } };
+    draw(); },
+  /* ---- who needs a call first ---- */
+  addDays(iso,n){ const d=new Date(iso+'T12:00'); d.setDate(d.getDate()+n); return CALLS.isoOf(d); },
+  flags(){ const t=CALL_TODAY(), d14=CALLS.addDays(t,-14), d21=CALLS.addDays(t,-21), out=[];
+    CALLS.fams().forEach(f=>{ const items=[]; f.members.forEach(m=>{ const h=CALLS.hist(m), why=[], old=!m.startDate||m.startDate<=d14, lp=h.find(x=>x.res==='pass');
+        if(old&&(!h.length||h[0].date<d21)) why.push(h.length?'Nothing logged in 3 weeks':'No results logged yet');
+        const r=h.filter(x=>x.res!=='absent'); if(r.length>=3&&r.slice(0,3).every(x=>x.res==='redo')) why.push('No pass in the last 3 tries'); else if(r.length>=2&&r[0].res==='redo'&&r[1].res==='redo') why.push('Repeat twice in a row');
+        if(h.length>=2&&h.slice(0,2).every(x=>x.res==='absent'&&!x.exc)) why.push('Absent twice in a row');
+        if(why.length) items.push({m,why:why.slice(0,2)}); });
+      if(items.length) out.push({f,items}); });
+    return out; },
+  prioritize(keys){ const c=CALLS.cfg(), P=new Set(keys), wk=CALLS.fams().filter(f=>c.slots[f.key]&&(c.slots[f.key].dow===6||c.slots[f.key].dow===0));
+    const ord=f=>CALLS.ORDER.indexOf(c.slots[f.key].dow)*2000+CALLS.m(c.slots[f.key].start); let moved=0;
+    const swap=(a,b)=>{ const sa=c.slots[a.key], sb=c.slots[b.key], A={dow:sa.dow,start:sa.start}, B={dow:sb.dow,start:sb.start}; Object.assign(sa,B); Object.assign(sb,A); delete sa.d; delete sb.d; };
+    for(let guard=0;guard<300;guard++){ const L=wk.slice().sort((a,b)=>ord(a)-ord(b)); let did=false;
+      for(const p of L.filter(f=>P.has(f.key))){ const cands=L.filter(f=>!P.has(f.key)&&ord(f)<ord(p)); for(const e of cands){ swap(p,e); const bad=CALLS.overlap(c.slots[p.key].dow,p.key)||CALLS.overlap(c.slots[e.key].dow,e.key); if(bad){ swap(p,e); continue; } moved++; did=true; break; } if(did) break; }
+      if(!did) break; }
+    c.slots=c.slots; DB.save(); return moved; },
+
+  /* ---- plan next weekend: one checklist ---- */
+  plan(v,after){ const o=CALLS.ov(''), sh=o.firstElementChild, sel=new Set(); let init=false, applied=null;
+    const fin=()=>{ CALLS.close(o); if(after) after(); else keepY(()=>CALLS.render(v)); };
+    const draw=()=>{ const c=CALLS.cfg(), fams=CALLS.fams(), sched=fams.filter(f=>c.slots[f.key]), un=fams.filter(f=>!c.slots[f.key]), fl=CALLS.flags();
+      if(!init){ fl.forEach(x=>sel.add(x.f.key)); init=true; }
+      const lc=CALLS.lastCount(), ov=sched.filter(f=>CALLS.overlap(c.slots[f.key].dow,f.key)), toTell=sched.filter(f=>['none','chg'].includes(CALLS.nst(f).k)), noPh=sched.filter(f=>!CALLS.phone(f)).length;
+      const d1=fams.length>0&&un.length===0, d2=!fl.length||applied!==null, d3=d1&&ov.length===0, d4=sched.length>0&&toTell.length===0, nd=[d1,d2,d3,d4].filter(Boolean).length;
+      const card=(n,done,title,sub,inner)=>`<div style="border:1.5px solid ${done?'#a9d1b8':'var(--line)'};border-radius:16px;padding:12px 14px;background:${done?'color-mix(in srgb,#2f7d4f 7%,var(--surface))':'var(--surface)'};margin-top:10px"><div style="display:flex;align-items:center;gap:12px"><span style="flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;${done?'background:#2f7d4f;color:#fff':'border:2px solid var(--line2);color:var(--ink2)'}">${done?'✓':n}</span><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15.5px">${title}</div><div style="font-size:12.5px;color:var(--ink3);margin-top:2px">${sub}</div></div></div>${inner?`<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">${inner}</div>`:''}</div>`;
+      const b=(id,t,p)=>`<button type="button" class="cl-btn ${p?'p':''}" id="${id}" style="min-height:44px">${t}</button>`;
+      const flRows=fl.length?`<div style="width:100%;display:flex;flex-direction:column;gap:6px">${fl.map(x=>`<label style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer;min-height:44px"><input type="checkbox" data-plf="${esc(x.f.key)}" ${sel.has(x.f.key)?'checked':''} style="width:22px;height:22px"><span style="flex:1;min-width:0"><span style="font-size:17px" dir="auto"><bdi>${esc(x.f.label)}</bdi></span><span style="display:block;font-size:12.5px;color:var(--ink3)" dir="ltr">${x.items.map(i=>esc(ptFirst(i.m))+': '+esc(i.why.join(' · '))).join('  |  ')}</span></span></label>`).join('')}</div>`:'';
+      sh.innerHTML=`<div style="display:flex;align-items:center;gap:10px"><div style="flex:1"><h3 style="margin:0">Plan the weekend</h3><div style="font-size:12.5px;color:var(--ink3)">${CALLS.DOW[6]} ${new Date(CALLS.occ(6,false)+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})} · ${CALLS.DOW[0]} ${new Date(CALLS.occ(0,false)+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}</div></div><span style="padding:5px 12px;border-radius:15px;background:var(--green);color:#fff;font-weight:700;font-size:12.5px">${nd} of 4 done</span><button class="cl-btn" id="plX" style="min-height:38px">Close</button></div>
+        ${card(1,d1,'Give every family a time',`${sched.length} of ${fams.length} families have a time${lc?` · last week had ${lc} you can copy`:''}`,(lc?b('plCopy','↺ Copy last week ('+lc+')',1):'')+(un.length?b('plFill','✨ Auto-fill the rest ('+un.length+')',!lc):''))}
+        ${card(2,d2,'Students who need a call first',fl.length?`${fl.length} ${fl.length===1?'family has':'families have'} a student flagged. Untick anyone you disagree with.`:'Nobody is flagged this week.',fl.length?flRows+b('plPri','Move the ticked families to the earliest times',1)+(applied!==null?`<span style="font-size:12.5px;color:#2f7d4f;font-weight:700">${applied?applied+' moved earlier':'Already early, nothing to move'}</span>`:''):'')}
+        ${card(3,d3,'Check the board',ov.length?`${ov.length} clash${ov.length>1?'es':''} with another call or a blocked time`:un.length?`${un.length} without a time: ${esc(un.slice(0,4).map(f=>CALLS.names(f)).join(' · '))}${un.length>4?' …':''}`:'No clashes. Prayer and work times are respected.',b('plBoard','Open the Week board',0))}
+        ${card(4,d4,'Send the times',sched.length?`${toTell.length} still to tell${noPh?` · ${noPh} with no phone number`:''}`:'Give families a time first',sched.length&&toTell.length?b('plSend','💬 Send times ▸',1):'')}`;
+      $('#plX',sh).onclick=fin;
+      const cp=$('#plCopy',sh); if(cp) cp.onclick=()=>{ CALLS.restoreLast(v,true); draw(); };
+      const ff=$('#plFill',sh); if(ff) ff.onclick=()=>{ const r=CALLS.autofill(v,null,new Set(sel),true); if(r&&r.left) toast(r.left+' did not fit. Add more hours.'); draw(); };
+      $$('[data-plf]',sh).forEach(i=>i.onchange=()=>{ i.checked?sel.add(i.dataset.plf):sel.delete(i.dataset.plf); });
+      const pr=$('#plPri',sh); if(pr) pr.onclick=()=>{ applied=CALLS.prioritize([...sel]); draw(); };
+      $('#plBoard',sh).onclick=()=>{ CALLS.tab='week'; CALLS.close(o); location.hash==='#/calls'?CALLS.render(v):(location.hash='#/calls'); };
+      const sd=$('#plSend',sh); if(sd) sd.onclick=()=>{ CALLS.close(o); CALLS.sendQueue(v,()=>CALLS.plan(v,after)); }; };
+    draw(); },
   sms(f,text){ const d=CALLS.phone(f); return d?'sms:'+d+'?&body='+encodeURIComponent(text):''; },
   remindText(f,s){ const par=CALLS.parent(f); return `As-salāmu ʿalaykum${par?' '+par:''}, this is Ustath Nur. Your call-and-pass time is ${CALLS.DOW[s.dow]} at ${CALLS.t12(CALLS.m(s.start))} for ${CALLS.names(f)} (about ${CALLS.need(f)} minutes). Please keep the students ready with their Qurʼān. Reply to confirm, or tell me if another time works better.`; },
   slotSheet(key,v){ const f=CALLS.fams().find(x=>x.key===key), c=CALLS.cfg(), s=c.slots[key]; if(!f||!s) return; const fc=famColor(key), a=CALLS.m(s.start), ph=CALLS.phone(f), sm=CALLS.sms(f,CALLS.remindText(f,s));
@@ -14622,7 +14788,7 @@ const CALLS={
       $('#clX',sh).onclick=()=>CALLS.close(o);
       $('#clOk',sh).onclick=()=>{ grab(); const w={}; Object.keys(S.win).forEach(d=>{ const a=S.win[d]; if(CALLS.m(a[1])>CALLS.m(a[0])) w[d]=a; }); c.per=S.per; c.buf=S.buf; c.win=w; c.salah=S.salah; c.blocks=S.blocks.filter(b=>(b.label||'').trim()).map(b=>Object.assign(b,{label:(b.label||'').trim()})); DB.save(); CALLS.close(o); CALLS.render(v); };
     }; draw(); },
-  autofill(v,only){ const c=CALLS.cfg(), un=CALLS.fams().filter(f=>!c.slots[f.key]).sort((a,b)=>b.members.length-a.members.length), days=CALLS.ORDER.filter(d=>c.win[d]&&(only==null||d===only));
+  autofill(v,only,prio,quiet){ const c=CALLS.cfg(), un=CALLS.fams().filter(f=>!c.slots[f.key]).sort((a,b)=>((prio&&prio.has(b.key))?1:0)-((prio&&prio.has(a.key))?1:0)||b.members.length-a.members.length), days=CALLS.ORDER.filter(d=>c.win[d]&&(only==null||d===only));
     if(only!=null&&!days.length){ toast(CALLS.DOW[only]+' has no open hours. Turn it on in Hours & blocked times.'); return; }
     if(!days.length){ toast('Set your open hours first'); return CALLS.settings(v); } if(!un.length){ toast('Everyone already has a time'); return; }
     const busyOf=d=>CALLS.daySlots(d).map(x=>[x.a-c.buf,x.b+c.buf]).concat(CALLS.blocksFor(d).map(k=>[k.a,k.b])), load=d=>CALLS.daySlots(d).reduce((a,x)=>a+x.b-x.a,0);
@@ -14631,7 +14797,7 @@ const CALLS={
     un.forEach(f=>{ const need=CALLS.need(f); let pick=null; const cand=wk.map(d=>({d,t:find(d,need)})).filter(x=>x.t!=null).sort((a,b)=>load(a.d)-load(b.d));
       if(cand.length) pick=cand[0]; else for(const d of rest){ const t=find(d,need); if(t!=null){ pick={d,t}; break; } }
       if(pick){ c.slots[f.key]={dow:pick.d,start:CALLS.hm(pick.t)}; placed++; } else left++; });
-    DB.save(); CALLS.render(v); toast(only!=null?(placed+' added to '+CALLS.DOW[only]+(left?` · ${left} did not fit`:'')):(placed+' scheduled (weekends first)'+(left?` · ${left} did not fit, add more hours`:''))); },
+    DB.save(); if(quiet) return {placed,left}; CALLS.render(v); toast(only!=null?(placed+' added to '+CALLS.DOW[only]+(left?` · ${left} did not fit`:'')):(placed+' scheduled (weekends first)'+(left?` · ${left} did not fit, add more hours`:''))); },
   /* ---- v125: share the schedule to the family group chat (poster image / PDF / text) ---- */
   shareOpts:{mode:'image',photos:true,first:true,phones:false,days:null},
   shareData(o){ const c=CALLS.cfg(), sel=o.days||CALLS.ORDER, days=CALLS.ORDER.filter(d=>sel.includes(d)); const out=[];
@@ -16981,7 +17147,7 @@ function nsCfg(){
 }
 function nsDaysBetween(a,b){ return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5); }
 function nsAddDays(iso,n){ const d=new Date(iso+'T00:00:00'); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-function nsLongDate(iso){ return parseLocalDate(iso).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}); }
+function nsLongDate(iso){ return parseLocalDate(iso).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'}); }
 function nsSlotLabel(d,t){ return nsLongDate(d)+(t?' at '+fmtTime(t):''); }
 // everyone sharing this application + stage moves together (siblings share one interview)
 function nsGroup(a){ return DB.data.admissions.filter(x=>x.id===a.id || (a.appId && x.appId===a.appId && x.stage===a.stage)); }
@@ -17009,7 +17175,7 @@ function admNsTags(a){
     h+=`<span class="tag ${left<0?'tag-red':left<=3?'tag-gold':'tag-dim'}" title="The conditional offer is held until ${esc(fmtDate(a.condExpires))}">${left<0?'⏳ offer expired':'⏳ held until '+esc(fmtDate(a.condExpires))}</span>`; }
   return h;
 }
-function nsShort(iso){ return parseLocalDate(iso).toLocaleDateString('en-US',{month:'short',day:'numeric'}); }
+function nsShort(iso){ return parseLocalDate(iso).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); }
 function admFuStrip(a){
   const s=nsStatus(a); if(!s) return '';
   const c=nsCfg(), B=(l,act,p)=>`<button class="btn ${p?'btn-p':'btn-o'} btn-sm" data-adm="${a.id}" data-act="${act}">${l}</button>`;
@@ -17063,10 +17229,10 @@ const NS_MSG = {
     firm:x=>({subject:'AMAN — Spot released for '+x.students, ...nsPack(x,['Since we haven’t heard back, we’ve released the held spot for '+x.students+' so we can offer it to another family.','Your application is still on file. If you’d like to continue, contact us at (612) 444-2609 and we’ll schedule an interview as space allows.'],nsG(x)+' we haven’t heard back, so we’ve released the held spot for '+x.students+'. Your application is still on file — contact us if you’d like to continue. — AMAN')}),
   },
   remind:{
-    warm:x=>({subject:'AMAN — Reminder: '+x.students+'’s interview '+x.dayWord, ...nsPack(x,['A quick reminder about the Parent Interview for '+x.students+' '+x.dayWord+', '+x.date+' at '+x.time+'. We’re looking forward to meeting you.','Please reply to confirm — and if anything has changed, tell us now and we’ll gladly move it.'],nsG(x)+' reminder: the interview for '+x.students+' is '+x.dayWord+' ('+x.date+') at '+x.time+'. Reply to confirm — or tell us if we need to move it. — AMAN')}),
+    warm:x=>({subject:'AMAN — Reminder: '+x.students+'’s interview '+x.dayWord, ...nsPack(x,['A quick reminder about the Parent Interview for '+x.students+' '+x.dayWord+x.dateTail+' at '+x.time+'. We’re looking forward to meeting you.','Please reply to confirm — and if anything has changed, tell us now and we’ll gladly move it.'],nsG(x)+' reminder: the interview for '+x.students+' is '+x.dayWord+' ('+x.date+') at '+x.time+'. Reply to confirm — or tell us if we need to move it. — AMAN')}),
     formal:x=>({subject:'AMAN — Parent Interview reminder for '+x.students, ...nsPack(x,['This is a reminder of the Parent Interview for '+x.students+' on '+x.date+' at '+x.time+'. Kindly reply to confirm your attendance, or let us know if you need to reschedule.'],nsG(x)+' reminder of the Parent Interview for '+x.students+' on '+x.date+' at '+x.time+'. Please confirm, or let us know if you need to reschedule. — AMAN')}),
     brief:x=>({subject:'AMAN — Interview '+x.dayWord, ...nsPack(x,['Reminder: '+x.students+'’s interview is '+x.dayWord+' at '+x.time+'. Reply to confirm.'],nsG(x)+' reminder: '+x.students+'’s interview is '+x.dayWord+' at '+x.time+'. Reply to confirm. — AMAN')}),
-    firm:x=>({subject:'AMAN — Please confirm '+x.dayWord+'’s interview', ...nsPack(x,['The Parent Interview for '+x.students+' is '+x.dayWord+', '+x.date+' at '+x.time+'. Please reply to confirm today. If we don’t hear from you, we’ll assume you can’t make it and may need to release the time.'],nsG(x)+' the interview for '+x.students+' is '+x.dayWord+' at '+x.time+'. Please confirm today, or we may need to release the time. — AMAN')}),
+    firm:x=>({subject:'AMAN — Please confirm '+x.dayWord+'’s interview', ...nsPack(x,['The Parent Interview for '+x.students+' is '+x.dayWord+x.dateTail+' at '+x.time+'. Please reply to confirm today. If we don’t hear from you, we’ll assume you can’t make it and may need to release the time.'],nsG(x)+' the interview for '+x.students+' is '+x.dayWord+' at '+x.time+'. Please confirm today, or we may need to release the time. — AMAN')}),
   }
 };
 
@@ -17095,7 +17261,7 @@ function LBpackAll(d){ (d.admissions||[]).forEach(a=>{ const L=a&&a.letters; if(
   if(d.blobs){ const used=new Set(); (d.admissions||[]).forEach(a=>{ const L=a&&a.letters; if(!L) return; ['conditional','official'].forEach(k=>{ if(L[k]&&L[k].html) (L[k].html.match(/\{\{BLOB:[a-z0-9]+\}\}/g)||[]).forEach(t=>used.add(t.slice(7,-2))); }); }); Object.keys(d.blobs).forEach(k=>{ if(!used.has(k)) delete d.blobs[k]; }); } }
 function admCondHTML(group,inp){
       const a=group[0], {dateVal,timeVal,loc,prog,expIso}=inp, expFmt=expIso?nsLongDate(expIso):'', interviewDateFmt=fmtDate(dateVal), interviewTimeFmt=fmtTime(timeVal);
-      const studentsJoined = admJoinNames(group.map(x=>x.studentName));
+      const studentsJoined = admJoinNames(group.map(x=>admFL(x.studentName)));
       const addr = admSplitAddress(a.address);
       const mailto = buildInterviewMailto(a.parentEmail, admFirstName(a.parentName), studentsJoined, group.length>1, interviewDateFmt, interviewTimeFmt, expFmt);
       const sms = smsHref(a.parentPhone, buildInterviewSms(admFirstName(a.parentName), studentsJoined, group.length>1, interviewDateFmt, interviewTimeFmt, expFmt));
@@ -17112,7 +17278,7 @@ function admCondHTML(group,inp){
       return html; }
 function admOffHTML(group,inp){
       const a=group[0], {startVal,t1,t2,loc,reg,tui}=inp, startFmt=fmtDate(startVal), classTime=fmtTime(t1)+' \u2013 '+fmtTime(t2);
-      const studentsJoined = admJoinNames(group.map(x=>x.studentName));
+      const studentsJoined = admJoinNames(group.map(x=>admFL(x.studentName)));
       const n = group.length;
       const perStudent = reg + tui;
       const totalDue = money(perStudent * n);
@@ -17280,6 +17446,92 @@ render(v,param){
   if(param && DB.data.admissions.find(a=>a.id===param)) return Admissions.profile(v,param);
   Admissions.list(v);
 }});
+
+/* ===== v147: the 7-step admissions journey (your process page) ===== */
+const ADM_STEPS=['Application','Review','Waiting list','Interview','Agreement','Decision','Enrollment'];
+const ADM_STEP_HINT=['Parents submit the application','Complete, age and seats checked','Only if classes are full','In person, policies explained','Parents sign · trial period starts','Accepted · Waiting list · Not a fit right now','Start date, level, tuition, supplies'];
+function admStepOf(a){ const st=a.stage; if(st==='review') return a.reviewedOn?2:1; return {waitlist:3,interview:4,agreement:5,decision:6,enrollment:7}[st]||0; }
+function admLogDate(a,re){ const e=(a.log||[]).slice().reverse().find(x=>re.test(x.text||'')); return e?e.date:''; }
+function admJourneyHTML(g){ const a=g.a, st=a.stage;
+  if(st==='notfit'||st==='noresponse') return `<div class="axj-closed">${st==='notfit'?'Closed as “Not a Fit Right Now”. Welcome to reapply.':'No response. Kept on file.'}</div>`;
+  const cur=st==='enrolled'?8:admStepOf(a);
+  const when=[a.submitted,a.reviewedOn,a.waitlistSince,a.interviewDate||admLogDate(a,/interview/i),admLogDate(a,/Interview complete|agreement form/i),admLogDate(a,/accept/i),a.enrolledOn||admLogDate(a,/enrolled/i)];
+  return `<div class="axj" aria-label="Admissions steps">${ADM_STEPS.map((n,i)=>{ const k=i+1, done=k<cur, now=k===cur, skip=done&&k===3&&!a.waitlistSince;
+    const sub=skip?'Skipped. Seats were open':done?(when[i]?fmtDate(when[i]):'Done'):now?'You are here':ADM_STEP_HINT[i];
+    return `<div class="axj-r${done?' d':''}${now?' n':''}${skip?' s':''}"><i>${done?'✓':k}</i><b>${esc(n)}</b><small>${esc(sub)}</small></div>`; }).join('')}</div>`; }
+function admReviewChecks(g){ const a=g.a, seats=admSeats(), need=g.m.length, out=[], miss=[];
+  g.m.forEach(k=>{ const f=[]; if(!(k.studentName||'').trim()) f.push('name'); if(!k.studentAge&&!k.studentDob) f.push('age'); if(f.length) miss.push((admFirstName(k.studentName)||'A child')+' ('+f.join(', ')+')'); });
+  const pm=[]; if(!(a.parentName||'').trim()) pm.push('parent name'); if(!admPhoneDigits(a.parentPhone)&&!a.parentEmail) pm.push('phone or email'); if(!(a.address||'').trim()) pm.push('address');
+  const allMiss=miss.concat(pm);
+  out.push({ok:!allMiss.length,t:'Information is complete',s:allMiss.length?'Missing: '+allMiss.join(' · '):'Names, ages, parent contact and address are filled in'});
+  const odd=g.m.filter(k=>{ const n=+k.studentAge; return n&&(n<5||n>18); });
+  out.push({ok:!odd.length,t:'Ages fit AMAN (5 to 18)',s:odd.length?odd.map(k=>admFirstName(k.studentName)+', '+k.studentAge).join(' · ')+' is outside the range':g.m.map(k=>admFirstName(k.studentName)+(k.studentAge?', '+k.studentAge:'')).join(' · ')});
+  const left=seats.open-need;
+  out.push({ok:left>=0,t:left>=0?'Seats are open':'Not enough open seats',s:need+' needed · '+seats.open+' open'+(left>=0?' · '+left+' left after':' · '+(-left)+' short')});
+  const nm=x=>(x.studentName||'').trim().toLowerCase(), dups=(DB.data.admissions||[]).filter(x=>x.id!==a.id&&(x.appId||x.id)!==(a.appId||a.id)&&g.m.some(k=>nm(k)&&nm(k)===nm(x)));
+  out.push({ok:!dups.length,t:dups.length?'Possible duplicate':'No duplicate application',s:dups.length?'Another application has the same child name: '+dups.map(x=>admFirstName(x.studentName)).join(', '):'No other application with these names'});
+  return {rows:out,left,seats,need}; }
+function admReviewHTML(g){ const a=g.a, C=admReviewChecks(g), seatOk=C.left>=0, B=(label,act,p)=>`<button class="btn ${p?'btn-p':'btn-o'}" data-adm="${a.id}" data-act="${act}">${label}</button>`;
+  return `<div class="axr"><div class="ax-lab">The app checked</div>${C.rows.map(r=>`<div class="axr-c ${r.ok?'ok':'no'}"><i>${r.ok?'✓':'!'}</i><div><b>${esc(r.t)}</b><small>${esc(r.s)}</small></div></div>`).join('')}
+    <div class="ax-lab" style="margin-top:6px">First sense of fit</div><textarea id="axRvNote" class="axr-note" placeholder="Your note: distance, Qur’an level, anything you noticed">${esc(a.reviewNote||'')}</textarea>
+    <div class="axr-rec"><div class="ax-lab" style="color:#e8c981">Recommended</div><b>${seatOk?'Seats are open: invite them to the parent interview':'Class is full for this family: put them on the waiting list'}</b><span>${seatOk?'Moves to step 4. You will pick one interview time next.':'Step 3. They move to interview when enough seats open, and siblings wait together.'}</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${seatOk?B('Invite to interview ▸','adv',1):B('Put on the waiting list ▸','wl',1)}${a.reviewedOn?'':`<button class="btn btn-o" data-axrev="1">✓ Mark reviewed</button>`}</div></div>
+    <div class="axr-or"><span class="ax-lab">Or</span>${seatOk?B('Put on the waiting list','wl'):B('Invite to interview anyway','adv')}<button class="btn btn-o" data-axask="1">Ask the family for more info</button>${B('Not a fit right now','nf')}</div>
+    <div class="ax-sub">Each choice opens the matching message or letter. Nothing is sent until you press Send.</div></div>`; }
+const AX2_CSS=`
+.axs{padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.axs-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.axs-b{display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 10px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);font:inherit;cursor:pointer;text-align:left;min-width:0}
+.axs-b:hover{background:var(--surface)}
+.axs-b.on{background:var(--axg);color:#fff;border-color:var(--axg)}
+.axs-b i{flex:0 0 24px;height:24px;border-radius:50%;background:var(--axg);color:var(--gold-bright,#d4a84b);font:700 12.5px var(--f-ui);font-style:normal;display:grid;place-items:center}
+.axs-b.on i{background:var(--gold-bright,#d4a84b);color:var(--axg)}
+.axs-b span{min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.axs-b b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.axs-b small{font-size:11.5px;opacity:.75}
+.axs-b.z{opacity:.55}
+@media (max-width:820px){.axs-row{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.axj{display:flex;flex-direction:column;gap:6px;padding:4px 0}
+.axj-r{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:10px;padding:7px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:14px}
+.axj-r i{width:24px;height:24px;border-radius:50%;border:2px solid var(--line2);display:grid;place-items:center;font:700 12px var(--f-ui);font-style:normal;color:var(--ink3)}
+.axj-r b{color:var(--ink3);font-weight:700}
+.axj-r small{font-size:12.5px;color:var(--ink3);text-align:right}
+.axj-r.d{background:color-mix(in srgb,var(--ok) 7%,var(--surface))}
+.axj-r.d i{background:var(--ok);border-color:var(--ok);color:#fff}
+.axj-r.d b{color:var(--ink)}
+.axj-r.s{opacity:.7}.axj-r.s i{background:var(--line2);border-color:var(--line2)}
+.axj-r.n{border:2px solid var(--green);background:color-mix(in srgb,var(--gold) 14%,var(--surface))}
+.axj-r.n i{background:var(--gold-bright,#d4a84b);border-color:var(--gold-bright,#d4a84b);color:var(--axg)}
+.axj-r.n b{color:var(--ink)}.axj-r.n small{color:var(--green);font-weight:700}
+.axj-closed{padding:10px 14px;border-radius:12px;background:var(--surface2);border:1px solid var(--line);font-size:14px;color:var(--ink2)}
+.axr{display:flex;flex-direction:column;gap:8px}
+.axr-c{display:flex;gap:12px;align-items:center;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+.axr-c i{flex:0 0 24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 13px var(--f-ui);font-style:normal;color:#fff}
+.axr-c.ok i{background:var(--ok)}.axr-c.no i{background:var(--bad)}
+.axr-c.no{border-color:color-mix(in srgb,var(--bad) 45%,var(--line));background:color-mix(in srgb,var(--bad) 6%,var(--surface))}
+.axr-c b{display:block;font-size:14.5px}.axr-c small{display:block;font-size:13px;color:var(--ink2)}
+.axr-note{width:100%;min-height:64px;box-sizing:border-box;border:1.5px solid var(--line2);border-radius:12px;padding:10px 12px;font:500 14.5px var(--f-ui);background:var(--surface2);color:var(--ink)}
+.axr-rec{background:var(--axg);color:#fff;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:3px}
+.axr-rec b{font-family:var(--f-display);font-size:18px}.axr-rec span{font-size:13px;opacity:.85}
+.axr-rec .btn-o{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)}
+.axr-or{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.axd-ov{position:fixed;inset:0;z-index:9100;background:rgba(20,28,22,.55);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:16px}
+.axd{background:var(--bg,#f4ead6);border-radius:20px;width:min(1180px,100%);padding:16px;display:flex;flex-direction:column;gap:12px}
+.axd-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.axd-grid{display:grid;grid-template-columns:320px minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:820px){.axd-grid{grid-template-columns:1fr}}
+.axd-sl{display:flex;flex-direction:column;gap:8px}
+.axd-s{display:flex;gap:10px;align-items:center;width:100%;padding:10px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:56px}
+.axd-s.on{border-color:var(--green);background:color-mix(in srgb,var(--green) 10%,var(--surface))}
+.axd-s time{flex:0 0 66px;font-weight:700;font-size:13px;color:var(--ink2)}
+.axd-s b{display:block;font-size:15px}.axd-s small{display:block;font-size:12.5px;color:var(--ink2)}
+.axd-kids{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
+.axd-chk{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px}
+.axd-chk button{display:flex;gap:10px;align-items:center;min-height:44px;padding:6px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);font:600 13.5px var(--f-ui);color:var(--ink);text-align:left;cursor:pointer}
+.axd-chk button i{flex:0 0 22px;height:22px;border-radius:50%;border:2px solid var(--green);display:grid;place-items:center;font-style:normal;font-size:12px;color:#fff}
+.axd-chk button.on i{background:var(--green)}
+`;
+
 const Admissions = {
   list(v){ if(Admissions._classic) return Admissions.listClassic(v); return Admissions.listS(v); },
   /* ===== v106: inbox layout — Today list, seat planner, family list + detail ===== */
@@ -17302,10 +17554,45 @@ const Admissions = {
     op.onclick=()=>{ op.href=link(); log(); }; $('#am-copy',mt).onclick=async()=>{ try{ await navigator.clipboard.writeText(ta.value); toast('Copied'); }catch(e){ ta.select(); } log(); };
     $('#am-done',mt).onclick=()=>{ log(); };
     show(); },
+
+  /* ===== v147: Interview day ===== */
+  interviewDay(){ const d=DB.data, A=d.admissions.filter(a=>a.stage==='interview'&&a.interviewDate);
+    if(!A.length){ toast('No interviews have a date yet'); return; }
+    const dates=[...new Set(A.map(a=>a.interviewDate))].sort(); const t0=today();
+    let day=Admissions._iday&&dates.includes(Admissions._iday)?Admissions._iday:(dates.find(x=>x>=t0)||dates[dates.length-1]);
+    let selKey=null, timer=null, t0s=0;
+    const ov=document.createElement('div'); ov.className='axd-ov ax'; document.body.appendChild(ov);
+    const close=()=>{ if(timer) clearInterval(timer); ov.remove(); };
+    ov.addEventListener('click',e=>{ if(e.target===ov) close(); });
+    const COVER=['AMAN policies and expectations','Classroom environment','Attendance and behavior','Tuition and payment','Trial / adjustment period',"Parents' questions"];
+    const fams=()=>{ const by={}, L=[]; d.admissions.filter(a=>a.stage==='interview'&&a.interviewDate===day).forEach(a=>{ const k=a.appId||a.id; if(!by[k]){ by[k]={key:k,m:[],a}; L.push(by[k]); } by[k].m.push(a); });
+      L.forEach(g=>{ g.m.sort((x,y)=>(x.studentIdx||0)-(y.studentIdx||0)); g.a=g.m[0]; g.names=Admissions.axNames(g.m); }); return L.sort((x,y)=>(x.a.interviewTime||'99').localeCompare(y.a.interviewTime||'99')); };
+    const draw=()=>{ const L=fams(); if(!L.length){ const nd=dates.filter(x=>x!==day); day=nd[0]||day; if(!fams().length){ close(); return; } return draw(); }
+      if(!selKey||!L.some(g=>g.key===selKey)) selKey=L[0].key; const g=L.find(x=>x.key===selKey), a=g.a, seats=admSeats(), need=g.m.length, cover=a.cover||{};
+      const unsched=d.admissions.filter(x=>x.stage==='interview'&&!x.interviewDate).length;
+      const B=(label,act,p)=>`<button class="btn ${p?'btn-p':'btn-o'}" data-axdo="${act}">${label}</button>`;
+      ov.innerHTML=`<div class="axd"><div class="axd-top"><span class="ax-h2" style="flex:1;min-width:200px">Interview day · ${esc(nsLongDate(day))}</span>${dates.length>1?dates.map(x=>`<button class="ax-chip${x===day?' on':''}" data-axdd="${x}">${esc(nsShort(x))}</button>`).join(''):''}<button class="btn btn-o" id="axdX">Close</button></div>
+        <div class="axd-grid"><div class="axd-sl ax-card" style="padding:12px"><div class="ax-lab">Schedule · ${L.length} ${L.length===1?'family':'families'}</div>${L.map(x=>`<button type="button" class="axd-s${x.key===selKey?' on':''}" data-axdk="${esc(x.key)}"><time>${x.a.interviewTime?esc(fmtTime(x.a.interviewTime)):'No time'}</time><span style="min-width:0"><b dir="auto">${esc(x.names)}</b><small>${x.m.length} ${x.m.length===1?'child':'children'}${(()=>{ const s=nsStatus(x.a); return s&&s.k==='remind'?' · reminder due':''; })()}</small></span></button>`).join('')}
+          ${unsched?`<div class="ax-sub">${unsched} more in interview with no date yet.</div>`:''}<div class="ax-sub">After each interview, tap the result. The letter or message is prepared for you.</div></div>
+        <div class="ax-card" style="display:flex;flex-direction:column;gap:14px;padding:16px 18px"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div class="adm-avatar lg" data-phase="interview">${esc(((a.studentName||'?').trim().charAt(0)||'?').toUpperCase())}</div><div style="flex:1;min-width:200px"><div class="ax-h2" dir="auto" style="font-size:26px">${esc(g.names)}</div><div class="ax-sub">${esc(a.parentName||'')}${a.interviewTime?' · '+esc(fmtTime(a.interviewTime)):''}</div></div><button class="btn btn-p" id="axdTm">${timer?'■ '+'00:00':'▶ Start interview'}</button></div>
+          <div><div class="ax-lab" style="margin-bottom:6px">Children and seats</div><div class="axd-kids">${g.m.map(k=>`<div class="ax-kid" style="padding:10px 12px"><b dir="auto">${esc(k.studentName)}</b><div class="ax-sub">${esc([k.studentAge?k.studentAge+' yrs':'',k.studentGrade||'',k.program||''].filter(Boolean).join(' · '))}</div>${admHealthText(k)?`<div class="ax-sub" style="color:var(--bad)">${esc(admHealthText(k))}</div>`:''}</div>`).join('')}</div>
+            <div class="ax-strip ${seats.open>=need?'ok':'warn'}" style="margin-top:8px"><div class="grow"><b>${need} ${need===1?'seat':'seats'} needed · ${seats.open} open</b><span class="ax-sub">${seats.open>=need?'After this family, '+(seats.open-need)+' would stay open.':'Not enough seats yet. Siblings wait together.'}</span></div></div></div>
+          <div><div class="ax-lab" style="margin-bottom:6px">Cover in the interview</div><div class="axd-chk">${COVER.map((c,i)=>`<button type="button" class="${cover[i]?'on':''}" data-axdc="${i}"><i>${cover[i]?'✓':''}</i>${esc(c)}</button>`).join('')}</div></div>
+          <div><div class="ax-lab" style="margin-bottom:6px">Notes</div><textarea id="axdNote" class="axr-note" style="min-height:90px" placeholder="What you heard, anything to follow up">${esc(a.intNote||'')}</textarea></div>
+          <div><div class="ax-lab" style="margin-bottom:6px">Result</div><div style="display:flex;gap:8px;flex-wrap:wrap">${B('✓ Interview done → send agreement form','adv',1)}${B('Send reminder','nsremind')}${B('Reschedule','resched')}${B('Waiting list','wl')}${B('Not a fit right now','nf')}</div></div></div></div></div>`;
+      $('#axdX',ov).onclick=close;
+      $$('[data-axdd]',ov).forEach(b=>b.onclick=()=>{ day=b.dataset.axdd; Admissions._iday=day; selKey=null; draw(); });
+      $$('[data-axdk]',ov).forEach(b=>b.onclick=()=>{ selKey=b.dataset.axdk; draw(); });
+      $$('[data-axdc]',ov).forEach(b=>b.onclick=()=>{ const i=+b.dataset.axdc; g.m.forEach(x=>{ x.cover=Object.assign({},x.cover||{}); x.cover[i]=!x.cover[i]; }); DB.save(); draw(); });
+      const nt=$('#axdNote',ov); nt.onchange=()=>{ g.m.forEach(x=>{ x.intNote=nt.value.trim(); }); DB.save(); };
+      const tm=$('#axdTm',ov); tm.onclick=()=>{ if(timer){ clearInterval(timer); timer=null; tm.textContent='▶ Start interview'; return; } t0s=Date.now(); tm.textContent='■ 00:00'; timer=setInterval(()=>{ const sec=Math.floor((Date.now()-t0s)/1000); const el=$('#axdTm',ov); if(!el){ clearInterval(timer); timer=null; return; } el.textContent='■ '+String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0'); },1000); };
+      $$('[data-axdo]',ov).forEach(b=>b.onclick=()=>{ if(nt.value.trim()!==(a.intNote||'')){ g.m.forEach(x=>{ x.intNote=nt.value.trim(); }); DB.save(); } const act=b.dataset.axdo; close(); Admissions.doAction(a,act); }); };
+    draw(); },
   listS(v){
     const d=DB.data, seats=admSeats();
     Admissions._fit=admWaitlistFit();
     if(!document.getElementById('ax-css')){ const s=document.createElement('style'); s.id='ax-css'; s.textContent=AX_CSS; document.head.appendChild(s); }
+    if(!document.getElementById('ax-css2')){ const s=document.createElement('style'); s.id='ax-css2'; s.textContent=AX2_CSS; document.head.appendChild(s); }
     const find=(Admissions._find||'').toLowerCase();
     const match=a=>!find||(a.studentName||'').toLowerCase().includes(find)||(a.parentName||'').toLowerCase().includes(find)
       ||(find.replace(/\D/g,'').length>=3&&admPhoneDigits(a.parentPhone).includes(find.replace(/\D/g,'')))||(a.parentEmail||'').toLowerCase().includes(find);
@@ -17325,7 +17612,7 @@ const Admissions = {
       gs=st==='waitlist'?gs.sort((x,y)=>(x.a.waitlistSince||'').localeCompare(y.a.waitlistSince||'')):gs.sort((x,y)=>oldest(x).localeCompare(oldest(y)));
       if(st==='enrolled') gs=gs.slice(0,6); ordered.push(...gs); });
     const flt=Admissions._axf||'all';
-    const shown=ordered.filter(g=>(g.m.some(match))&&(flt==='all'||needs(g)));
+    const shown=ordered.filter(g=>(g.m.some(match))&&(flt==='all'||needs(g))&&(!Admissions._step||admStepOf(g.a)===Admissions._step));
     const needN=ordered.filter(needs).length;
     const tcls={a:'tag-gold',v:'tag-stage-interview',g:'tag-green',r:'tag-red','':'tag-dim'};
     const rowTag=g=>{ const a=g.a, s=nsStatus(a), f=fitOf(g);
@@ -17370,6 +17657,7 @@ const Admissions = {
       <img class="ax-logo" src="${AMAN_LOGO}" alt="AMAN logo">
       <div style="min-width:0"><div class="ax-t1"><span class="serif">AMAN Admissions</span><span class="ar" lang="ar" dir="rtl">المدرسة النورية</span></div><div class="ax-tag">Youth Educated… Family Cultivated… World Illuminated</div></div>
       <span class="ax-sp"></span>
+      ${d.admissions.some(a=>a.stage==='interview'&&a.interviewDate)?'<button class="ax-hbtn" id="axDay">🗓 Interview day</button>':''}
       <button class="ax-hbtn" id="axSeatBtn" aria-expanded="${Admissions._plan?'true':'false'}" title="Plan the seats">▦ ${seats.open} open</button>
       <button class="ax-hbtn gold" id="admSync" title="Sync new applications from the website. ${esc(lastSyncTxt)}">⇪ Sync</button>
       <button class="ax-hbtn" id="admAdd">＋ Add</button>
@@ -17402,7 +17690,10 @@ const Admissions = {
           <div class="ax-chips"><button class="ax-chip${flt==='all'?' on':''}" data-axf="all" aria-pressed="${flt==='all'}">All ${ordered.length}</button><button class="ax-chip${flt==='need'?' on':''}" data-axf="need" aria-pressed="${flt==='need'}">Needs action ${needN}</button></div>
         </div>${listRows}</section>`;
 
-    v.innerHTML=`<div class="ax" data-scr="${Admissions._scr||'list'}">${hdr}
+    const stepCnt=ADM_STEPS.map((_,i)=>groups.filter(g=>admStepOf(g.a)===i+1).length), enrN=groups.filter(g=>g.stage==='enrolled').length, hasDay=d.admissions.some(a=>a.stage==='interview'&&a.interviewDate);
+    const stepsHTML=`<section class="ax-card axs ax-only-list"><div class="axs-row">${ADM_STEPS.map((n,i)=>`<button type="button" class="axs-b${Admissions._step===i+1?' on':''}${stepCnt[i]?'':' z'}" data-axstep="${i+1}" aria-pressed="${Admissions._step===i+1}"><i>${i+1}</i><span><b>${esc(n)}</b><small>${stepCnt[i]} ${stepCnt[i]===1?'family':'families'}</small></span></button>`).join('')}</div>
+      <div class="ax-sub" style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center"><span>${Admissions._step?'Showing step '+Admissions._step+', '+esc(ADM_STEPS[Admissions._step-1])+'. Tap it again to see everyone.':'Tap a step to see only those families.'}</span><span style="flex:1"></span><span>Seats open: a reviewed family goes to interview. Full: waiting list.</span>${enrN?`<span>· ${enrN} enrolled</span>`:''}</div></section>`;
+    v.innerHTML=`<div class="ax" data-scr="${Admissions._scr||'list'}">${hdr}${d.admissions.length?stepsHTML:''}
       ${!d.admissions.length?`<div class="empty"><div class="big">📥</div><h3>No applications yet</h3><p>Sync from the website's Google Sheet, or add a phone / walk-in application manually.</p>
         <div style="display:flex;gap:9px;justify-content:center"><button class="btn btn-p" id="admSync2">Sync New Applications</button><button class="btn btn-o" id="admAdd2">Add manually</button></div></div>`
       :`${todayHTML}<div id="axPlan"></div>${unmatchedHTML}
@@ -17437,7 +17728,8 @@ const Admissions = {
       const a=g.a, st=g.stage, fit=fitOf(g), pos=st==='waitlist'?admWaitlistPos(a):null, s=nsStatus(a);
       const B=(label,act,p)=>`<button class="btn ${p?'btn-p':'btn-o'}" data-adm="${a.id}" data-act="${act}">${label}</button>`;
       let strip='';
-      if(st==='interview'&&s&&s.k!=='wait'||(st==='interview'&&a.fu)) strip=admFuStrip(a);
+      if(st==='review') strip=admReviewHTML(g);
+      else if(st==='interview'&&s&&s.k!=='wait'||(st==='interview'&&a.fu)) strip=admFuStrip(a);
       else {
         let cls='',head='',sub='',btns='';
         if(st==='review'){ head='New application'; sub='Received '+(a.submitted?rel(a.submitted):'recently')+'. Look it over, then set one interview time.'; btns=B('Advance to Interview','adv',1)+B('Waitlist','wl'); }
@@ -17455,9 +17747,7 @@ const Admissions = {
         strip=`<div class="ax-strip ${cls}"><div class="grow"><b>${esc(head)}</b>${sub?`<span class="ax-sub">${esc(sub)}</span>`:''}</div>${btns}</div>`;
       }
       const si=ADM_STAGE_ORDER.indexOf(st); const wlp=st==='waitlist'?wlPos(g):null;
-      const track=st==='waitlist'&&wlp?`<div><div class="ax-lab" style="margin-bottom:6px">Place in line</div><div style="display:flex;gap:6px;flex-wrap:wrap">${wlList.map((x,i)=>`<span title="${esc(x.names)}" style="width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;border:2px solid ${i+1===wlp?'var(--gold)':'var(--line2)'};background:${i+1===wlp?'var(--gold-soft)':'transparent'};color:var(--ink)">${i+1}</span>`).join('')}</div></div>`:si>=0?`<div><div class="ax-stg"><span>Review</span><span>Interview</span><span>Agreement</span><span>Decision</span><span>Enroll</span></div>
-        <div class="ax-trk"><i class="l"></i><i class="f" style="width:${(si/4*80).toFixed(0)}%"></i>${[0,1,2,3,4].map(i=>`<i class="ax-nd ${i<si?'done':i===si?'now':''}"></i>`).join('')}</div>
-        ${g.m.length>1?`<div class="ax-sub">Applying together: ${esc(g.names)}. Moving the family moves everyone you tick in the pop-up.</div>`:''}</div>`:'';
+      const track=st==='waitlist'&&wlp?`<div><div class="ax-lab" style="margin-bottom:6px">Place in line</div><div style="display:flex;gap:6px;flex-wrap:wrap">${wlList.map((x,i)=>`<span title="${esc(x.names)}" style="width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;border:2px solid ${i+1===wlp?'var(--gold)':'var(--line2)'};background:${i+1===wlp?'var(--gold-soft)':'transparent'};color:var(--ink)">${i+1}</span>`).join('')}</div></div>`:'';
       const tg=rowTag(g);
       const head=`<div class="ax-mbar"><button class="btn btn-o btn-sm" data-axback="1">Back</button><b dir="auto" style="flex:1;min-width:0;font-size:18px">${esc(g.names)}</b>${tg[0]?`<span class="tag ${tcls[tg[1]]}">${esc(tg[0])}</span>`:''}</div>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px"><div class="adm-avatar lg" data-phase="${admPhaseKey(a)}">${esc(((a.studentName||'?').trim().charAt(0)||'?').toUpperCase())}</div>
@@ -17494,7 +17784,7 @@ const Admissions = {
         body=`<div class="ax-hist">${(a.log||[]).slice(0,30).map(x=>`<div><b>${esc(x.text)}</b><small>${esc(fmtDate(x.date))}</small></div>`).join('')||'<div class="ax-sub">Nothing logged yet.</div>'}</div>`;
       }
       const more=`<details class="ax-more no-print"><summary>More actions</summary><div class="adm-actions">${admProfileActions(a)}<button class="btn btn-ghost btn-sm" data-adm="${a.id}" data-act="note">📝 Add note</button></div></details>`;
-      return head+strip+track+tabs+`<div role="tabpanel" style="display:flex;flex-direction:column;gap:14px">${body}</div>`+more; };
+      return head+strip+track+(st==='review'?'':admJourneyHTML(g))+tabs+`<div role="tabpanel" style="display:flex;flex-direction:column;gap:14px">${body}</div>`+more; };
     const det=$('#axDetail',v);
     const drawDetail=()=>{ if(!det) return; const g=groups.find(x=>x.m.some(m=>m.id===Admissions._sel))||null; det.innerHTML=detailHTML(g);
       Admissions._wireActions(det); wireCommon(det);
@@ -17502,9 +17792,13 @@ const Admissions = {
       $$('[data-axkind]',det).forEach(b=>b.onclick=()=>{ (Admissions._kind=Admissions._kind||{})[g.a.id]=b.dataset.axkind; drawDetail(); });
       $$('[data-axback]',det).forEach(b=>b.onclick=()=>{ Admissions._scr='list'; root.dataset.scr='list'; window.scrollTo(0,0); });
       $$('[data-axagr]',det).forEach(b=>b.onclick=()=>Admissions.syncAgreements());
+      const rn=$('#axRvNote',det); if(rn&&g) rn.onchange=()=>{ g.m.forEach(x=>{ x.reviewNote=rn.value.trim(); }); DB.save(); };
+      $$('[data-axrev]',det).forEach(b=>b.onclick=()=>{ g.m.forEach(x=>{ x.reviewedOn=today(); if(rn) x.reviewNote=rn.value.trim(); admLog(x,'Application reviewed'); }); DB.save(); toast('Marked reviewed'); Router.render(); });
+      $$('[data-axask]',det).forEach(b=>b.onclick=()=>{ (Admissions._ask=Admissions._ask||{})[g.a.id]=true; Admissions._tab='msg'; drawDetail(); const m=$('#axMount',det); m&&m.scrollIntoView({behavior:'smooth',block:'center'}); });
       const mt=$('#axMount',det); if(mt&&g&&g.stage!=='interview'){ const a=g.a, first=admFirstName(a.parentName)||'', nm=g.names, G='As-salāmu ʿalaykum '+first+',', sg='\n\nBarakallāhu feekum,\nBr. Abdallah bin Abdirahman\nAl-Madrasatu An-Nuriyyah (AMAN)', plural=g.m.length>1;
         let t='',lg='';
-        if(g.stage==='review'){ t=G+'\n\nJazākum Allāhu khayran for applying to Al-Madrasatu An-Nuriyyah for '+nm+'. We have received the application and will be in touch soon with an interview date and time.'+sg; lg='Application receipt message sent'; }
+        if(g.stage==='review'&&(Admissions._ask||{})[a.id]){ t=G+'\n\nJazākum Allāhu khayran for applying to Al-Madrasatu An-Nuriyyah for '+nm+'. To finish reviewing the application we need a little more information. Could you please send us the missing details? You can reply here.'+sg; lg='Asked the family for more information'; }
+        else if(g.stage==='review'){ t=G+'\n\nJazākum Allāhu khayran for applying to Al-Madrasatu An-Nuriyyah for '+nm+'. We have received the application and will be in touch soon with an interview date and time.'+sg; lg='Application receipt message sent'; }
         else if(g.stage==='agreement'){ t=G+'\n\nThank you for meeting with us about '+nm+'. The next step is the Parental Agreement. Please complete and sign it here when you can: https://amanschoolmn.org/agreement/\n\nLet us know if anything is unclear.'+sg; lg='Agreement reminder sent'; }
         else { const p=wlPos(g); t=G+'\n\nA quick update on '+nm+': you are #'+p+' on our waiting list. We will contact you as soon as '+(plural?'seats for all '+g.m.length+' children':'a seat')+' open'+(plural?'':'s')+'. Please let us know if your plans change.'+sg; lg='Waiting-list update sent'; }
         Admissions.axMsg(mt,a,t,lg); }
@@ -17522,6 +17816,8 @@ const Admissions = {
       Object.keys(pick).forEach(k=>delete pick[k]); Object.assign(pick,Admissions._pick||{}); Admissions._pick=pick; drawPlan(); if(m==='fill'){ const h=$('#axPlan',v); h&&h.scrollIntoView({behavior:'smooth',block:'start'}); } });
     v.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-axpick]'); if(!b) return; const k=b.dataset.axpick; pick[k]=!pick[k]; drawPlan(); });
     const seatBtn=$('#axSeatBtn',v); seatBtn.onclick=()=>{ Admissions._plan=!Admissions._plan; drawPlan(); };
+    $$('[data-axstep]',v).forEach(b=>b.onclick=()=>{ const n=+b.dataset.axstep; Admissions._step=Admissions._step===n?0:n; Admissions._selPinned=false; Router.render(); });
+    const dayBtn=$('#axDay',v); if(dayBtn) dayBtn.onclick=()=>Admissions.interviewDay();
     $$('[data-axsync]',v).forEach(b=>b.onclick=()=>Admissions.sync());
     Admissions._wireActions(v);
     const sync=()=>Admissions.sync(), add=()=>Admissions.form();
@@ -17682,7 +17978,7 @@ const Admissions = {
   },
 
   fuCompose(a,kind,opts){
-    const c=nsCfg(), g=nsGroup(a), names=admJoinNames(g.map(x=>x.studentName)), plural=g.length>1, st=nsStatus(a)||{};
+    const c=nsCfg(), g=nsGroup(a), names=admJoinNames(g.map(x=>admFL(x.studentName))), plural=g.length>1, st=nsStatus(a)||{};
     const pref=admContactPref(a), hasTel=!!admPhoneDigits(a.parentPhone), hasMail=!!a.parentEmail, t0=today();
     let chan = ((pref==='email'&&hasMail)||!hasTel) ? 'email' : 'sms';
     let tone = (kind==='nudge'? (c.nudges[st.idx]||{}).tone : kind==='close'? c.closeTone : kind==='remind'? c.remindTone : c.reschedTone) || 'warm';
@@ -17714,7 +18010,7 @@ const Admissions = {
       const dl=$('#fc-dl',o)?$('#fc-dl',o).value:''; const left=a.interviewDate?nsDaysBetween(t0,a.interviewDate):0;
       const x={first:admFirstName(a.parentName), students:names, plural, slots, deadline:dl?nsLongDate(dl):'',
         when:(!missed||missed===t0)?'today':'on '+nsLongDate(missed), date:a.interviewDate?nsLongDate(a.interviewDate):'', time:a.interviewTime?fmtTime(a.interviewTime):'',
-        dayWord:left<=0?'today':left===1?'tomorrow':'on '+(a.interviewDate?nsLongDate(a.interviewDate):'')};
+        dayWord:left<=0?'today':left===1?'tomorrow':'on '+(a.interviewDate?nsLongDate(a.interviewDate):''), dateTail:(left<=0||left===1)&&a.interviewDate?', '+nsLongDate(a.interviewDate):''};
       const m=NS_MSG[kind][tone](x); txt={sms:m.sms,email:m.email}; subject=m.subject; show();
     };
     const link=()=>chan==='sms' ? smsHref(a.parentPhone, txt.sms) : 'mailto:'+encodeURIComponent(a.parentEmail||'')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(txt.email);
@@ -17836,7 +18132,7 @@ const Admissions = {
       const selectedSibs = siblings.filter(s => { const cb = o.querySelector(`[data-sid="${s.id}"]`); return cb && cb.checked; });
       const group = [a, ...selectedSibs];
       group.forEach(x=> admSetStage(x, 'agreement', 'Interview complete \u2014 sent Parental Agreement Form link'));
-      const studentsJoined = admJoinNames(group.map(x=>x.studentName));
+      const studentsJoined = admJoinNames(group.map(x=>admFL(x.studentName)));
       const agreementUrl = 'https://amanschoolmn.org/agreement/'+(a.appId?('?app='+encodeURIComponent(a.appId)):'');
       const mailto = buildAgreementMailto(a.parentEmail, admFirstName(a.parentName), studentsJoined, group.length>1, agreementUrl);
       const sms = smsHref(a.parentPhone, buildAgreementSms(admFirstName(a.parentName), studentsJoined, agreementUrl));
@@ -17947,7 +18243,7 @@ const Admissions = {
       const selectedSibs = siblings.filter(s => { const cb = o.querySelector(`[data-sid="${s.id}"]`); return cb && cb.checked; });
       const group = [a, ...selectedSibs];
       group.forEach(x=> admSetStage(x, 'waitlist', 'Placed on the Waiting List'));
-      const studentsJoined = admJoinNames(group.map(x=>x.studentName));
+      const studentsJoined = admJoinNames(group.map(x=>admFL(x.studentName)));
       const mailto = buildWaitlistPlacementMailto(a.parentEmail, admFirstName(a.parentName), studentsJoined, group.length>1);
       const sms = smsHref(a.parentPhone, buildWaitlistPlacementSms(admFirstName(a.parentName), studentsJoined, group.length>1));
       Router.render();
@@ -17996,7 +18292,7 @@ const Admissions = {
       const selectedSibs = siblings.filter(s => { const cb = o.querySelector(`[data-sid="${s.id}"]`); return cb && cb.checked; });
       const group = [a, ...selectedSibs];
       group.forEach(x=> admSetStage(x, 'notfit', 'Waitlist spot released — no response'));
-      const studentsJoined = admJoinNames(group.map(x=>x.studentName));
+      const studentsJoined = admJoinNames(group.map(x=>admFL(x.studentName)));
       const mailto = buildWaitlistReleaseMailto(a.parentEmail, admFirstName(a.parentName), studentsJoined, group.length>1);
       const sms = smsHref(a.parentPhone, buildWaitlistReleaseSms(admFirstName(a.parentName), studentsJoined, group.length>1));
       Router.render();
@@ -18057,7 +18353,7 @@ const Admissions = {
         });
       }
       DB.save();
-      const studentsJoined = admJoinNames(group.map(x=>x.studentName));
+      const studentsJoined = admJoinNames(group.map(x=>admFL(x.studentName)));
       const mailto = buildPaymentReceivedMailto(a.parentEmail, admFirstName(a.parentName), studentsJoined, group.length>1, amount, paidOnFmt, firstDayFmt);
       const sms = smsHref(a.parentPhone, buildPaymentReceivedSms(admFirstName(a.parentName), studentsJoined, group.length>1, amount, firstDayFmt));
       Router.render();
