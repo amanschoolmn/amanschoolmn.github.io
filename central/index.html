@@ -1363,7 +1363,7 @@ a,button,input,select,textarea,[data-go],label{touch-action:manipulation;-webkit
       <h1>AMAN Central<span class="ar">المدرسة النورية</span></h1>
     </div>
     <nav class="nav" id="nav"></nav>
-    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 147<span id="foot-count" hidden>0</span></div>
+    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 148<span id="foot-count" hidden>0</span></div>
   </aside>
   <nav id="tabbar" aria-label="Quick navigation"><a href="#/dashboard" data-tb="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>Home</a><a href="#/students" data-tb="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.5-6 7-6s6.2 2 7 6"/></svg>Students</a><a href="#" data-tb="classmode" id="tbClass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></svg>Class Mode</a><a href="#/posupdate" data-tb="posupdate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>Quick update</a><a href="#" data-tb="more" id="tbMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</a></nav>
 
@@ -1432,7 +1432,7 @@ const isAllergyPositive = hasRealAnswer; // alias kept at allergy-specific call 
 // bug from this one shared helper). Every place that turns a date-only
 // string into local calendar components now goes through this instead of
 // calling `new Date(iso)` directly.
-const parseLocalDate = iso => { const [y,m,d] = iso.slice(0,10).split('-').map(Number); return new Date(y, m-1, d); };
+const parseLocalDate = iso => { iso=String(iso||''); const us=iso.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if(us) return new Date(+us[3], +us[1]-1, +us[2]); const [y,m,d] = iso.slice(0,10).split('-').map(Number); return new Date(y, m-1, d); };
 /* ---- one date style everywhere: month/day/year ---- */
 (function(){ const T=Date.prototype.toLocaleDateString;
   Date.prototype.toLocaleDateString=function(loc,o){ if(o&&typeof o==='object'&&!o.dateStyle){ const n=Object.assign({},o); const hasDay=!!n.day, hasYear=!!n.year;
@@ -17447,9 +17447,22 @@ render(v,param){
   Admissions.list(v);
 }});
 
+
+/* ===== v148: interview time slots ===== */
+function isoOfDate(t){ return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); }
+function admSlotCfg(){ const c=(DB.data.settings&&DB.data.settings.intSlots)||{}; return {dur:+c.dur||30,days:Array.isArray(c.days)?c.days:[]}; }
+function admHM(t){ const [h,m]=String(t||'0:0').split(':').map(Number); return (h||0)*60+(m||0); }
+function admFromM(n){ return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0'); }
+function admSlotsFor(day,dur){ const out=[]; if(!day||!day.date||!day.start||!day.end) return out; for(let m=admHM(day.start);m+dur<=admHM(day.end);m+=dur) out.push(admFromM(m)); return out; }
+function admSlots(){ const cfg=admSlotCfg(), t0=today(), A=DB.data.admissions.filter(a=>a.stage==='interview'&&a.interviewDate&&a.interviewTime); const out=[];
+  cfg.days.filter(x=>x.date>=t0).forEach(day=>admSlotsFor(day,cfg.dur).forEach(tm=>{ const lo=admHM(tm), hi=lo+cfg.dur; const hit=A.find(a=>a.interviewDate===day.date&&admHM(a.interviewTime)>=lo&&admHM(a.interviewTime)<hi); out.push({date:day.date,time:tm,booked:hit?(hit.parentName||hit.studentName):null}); }));
+  return out; }
+
 /* ===== v147: the 7-step admissions journey (your process page) ===== */
 const ADM_STEPS=['Application','Review','Waiting list','Interview','Agreement','Decision','Enrollment'];
 const ADM_STEP_HINT=['Parents submit the application','Complete, age and seats checked','Only if classes are full','In person, policies explained','Parents sign · trial period starts','Accepted · Waiting list · Not a fit right now','Start date, level, tuition, supplies'];
+function admTitle(m){ const a=m[0]||{}; const pn=(a.parentName||'').replace(/\s+/g,' ').trim(); return pn||Admissions.axNames(m)||'(unnamed)'; }
+function admKids(m){ const f=m.map(x=>admFirstName(x.studentName)).filter(Boolean); return f.length>1?f.slice(0,-1).join(', ')+' & '+f[f.length-1]:(f[0]||''); }
 function admStepOf(a){ const st=a.stage; if(st==='review') return a.reviewedOn?2:1; return {waitlist:3,interview:4,agreement:5,decision:6,enrollment:7}[st]||0; }
 function admLogDate(a,re){ const e=(a.log||[]).slice().reverse().find(x=>re.test(x.text||'')); return e?e.date:''; }
 function admJourneyHTML(g){ const a=g.a, st=a.stage;
@@ -17481,14 +17494,14 @@ function admReviewHTML(g){ const a=g.a, C=admReviewChecks(g), seatOk=C.left>=0, 
 const AX2_CSS=`
 .axs{padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 .axs-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
-.axs-b{display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 10px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);font:inherit;cursor:pointer;text-align:left;min-width:0}
+.axs-b{display:flex;align-items:center;gap:7px;min-height:56px;padding:6px 8px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);font:inherit;cursor:pointer;text-align:left;min-width:0}
 .axs-b:hover{background:var(--surface)}
 .axs-b.on{background:var(--axg);color:#fff;border-color:var(--axg)}
-.axs-b i{flex:0 0 24px;height:24px;border-radius:50%;background:var(--axg);color:var(--gold-bright,#d4a84b);font:700 12.5px var(--f-ui);font-style:normal;display:grid;place-items:center}
+.axs-b i{flex:0 0 22px;height:22px;border-radius:50%;background:var(--axg);color:var(--gold-bright,#d4a84b);font:700 12.5px var(--f-ui);font-style:normal;display:grid;place-items:center}
 .axs-b.on i{background:var(--gold-bright,#d4a84b);color:var(--axg)}
 .axs-b span{min-width:0;display:flex;flex-direction:column;line-height:1.2}
-.axs-b b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.axs-b small{font-size:11.5px;opacity:.75}
+.axs-b b{font-size:12.5px;line-height:1.15;overflow-wrap:anywhere}
+.axs-b small{font-size:11px;opacity:.8}
 .axs-b.z{opacity:.55}
 @media (max-width:820px){.axs-row{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .axj{display:flex;flex-direction:column;gap:6px;padding:4px 0}
@@ -17555,10 +17568,32 @@ const Admissions = {
     $('#am-done',mt).onclick=()=>{ log(); };
     show(); },
 
-  /* ===== v147: Interview day ===== */
-  interviewDay(){ const d=DB.data, A=d.admissions.filter(a=>a.stage==='interview'&&a.interviewDate);
-    if(!A.length){ toast('No interviews have a date yet'); return; }
-    const dates=[...new Set(A.map(a=>a.interviewDate))].sort(); const t0=today();
+  /* ===== v148: Interview day with interview time slots ===== */
+  slotSetup(after){ const d=DB.data, cfg=admSlotCfg(); const days=cfg.days.map(x=>Object.assign({},x)); let dur=cfg.dur;
+    const o=overlay('<div class="modal" style="max-width:560px"></div>',true); o.style.zIndex=9300; const mo=o.querySelector('.modal');
+    const nextSat=()=>{ const t=new Date(); t.setDate(t.getDate()+((6-t.getDay()+7)%7||7)); return isoOfDate(t); };
+    const draw=()=>{ mo.innerHTML=`<h3>Interview times</h3><div class="ax-sub" style="margin:-4px 0 10px">Pick the days you hold parent interviews and the hours. The app cuts each day into slots, so you can see what is open and book a family into it.</div>
+      <div class="field"><label>Length of each interview</label><div style="display:flex;gap:8px;flex-wrap:wrap">${[20,30,45,60].map(n=>`<button type="button" class="ax-chip${dur===n?' on':''}" data-sdur="${n}" style="min-height:44px">${n} min</button>`).join('')}</div></div>
+      <div class="field"><label>Interview days</label>${days.length?days.map((x,i)=>`<div style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:8px"><input type="date" data-sd="${i}" data-k="date" value="${esc(x.date)}"><input type="time" data-sd="${i}" data-k="start" value="${esc(x.start)}"><input type="time" data-sd="${i}" data-k="end" value="${esc(x.end)}"><button type="button" class="btn btn-o btn-sm" data-sdel="${i}" aria-label="Remove day" style="min-height:44px">✕</button></div><div class="ax-sub" style="margin:-4px 0 8px">${esc(admSlotsFor(x,dur).length+' slots')}${x.date?' · '+esc(nsLongDate(x.date)):''}</div>`).join(''):'<div class="ax-sub">No days yet.</div>'}
+        <button type="button" class="btn btn-o" id="sdAdd" style="min-height:44px">+ Add a day</button></div>
+      <div class="mfoot"><button class="btn btn-o" data-x="c">Cancel</button><button class="btn btn-p" data-x="s">Save times</button></div>`;
+      $$('[data-sdur]',mo).forEach(b=>b.onclick=()=>{ dur=+b.dataset.sdur; draw(); });
+      $$('[data-sd]',mo).forEach(inp=>inp.onchange=()=>{ days[+inp.dataset.sd][inp.dataset.k]=inp.value; draw(); });
+      $$('[data-sdel]',mo).forEach(b=>b.onclick=()=>{ days.splice(+b.dataset.sdel,1); draw(); });
+      $('#sdAdd',mo).onclick=()=>{ days.push({date:nextSat(),start:'09:00',end:'12:00'}); draw(); };
+      $('[data-x=c]',mo).onclick=()=>o.remove();
+      $('[data-x=s]',mo).onclick=()=>{ const ok=days.filter(x=>x.date&&x.start&&x.end&&x.end>x.start).sort((x,y)=>(x.date+x.start).localeCompare(y.date+y.start)); d.settings.intSlots={dur,days:ok}; DB.save(); o.remove(); toast('Interview times saved'); if(after) after(); }; };
+    draw(); },
+  slotBook(date,time,after){ const d=DB.data, seen={}, cands=[];
+    d.admissions.filter(a=>a.stage==='review'||(a.stage==='interview'&&!a.interviewDate)).forEach(a=>{ const k=(a.appId||a.id)+'|'+a.stage; if(seen[k]) return; seen[k]=1; const m=d.admissions.filter(x=>(x.appId||x.id)===(a.appId||a.id)&&x.stage===a.stage); cands.push({a,m,title:admTitle(m),kids:admKids(m),why:a.stage==='review'?'New application':'In interview, no time yet'}); });
+    const o=overlay('<div class="modal" style="max-width:520px"></div>',true); o.style.zIndex=9300; const mo=o.querySelector('.modal');
+    mo.innerHTML=`<h3>Book ${esc(fmtTime(time))} · ${esc(nsShort(date))}</h3>${cands.length?`<div class="ax-sub" style="margin:-4px 0 10px">Who is this time for? The letter and message open next.</div><div style="display:flex;flex-direction:column;gap:8px">${cands.map((c,i)=>`<button type="button" class="axd-s" data-bk="${i}"><span style="min-width:0"><b dir="auto">${esc(c.title)}</b><small>${esc(c.kids)} · ${esc(c.why)}</small></span></button>`).join('')}</div>`:'<div class="ax-sub">No family is waiting for an interview time. A family on the waiting list needs a seat offer first.</div>'}<div class="mfoot"><button class="btn btn-o" data-x="c">Close</button></div>`;
+    $('[data-x=c]',mo).onclick=()=>o.remove();
+    $$('[data-bk]',mo).forEach(b=>b.onclick=()=>{ const c=cands[+b.dataset.bk]; o.remove(); if(after) after(); Admissions.interviewLetterForm(c.a,{date,time,only:c.a.stage==='interview'}); }); },
+  interviewDay(){ const d=DB.data; const t0=today();
+    const dayList=()=>[...new Set([...d.admissions.filter(a=>a.stage==='interview'&&a.interviewDate).map(a=>a.interviewDate),...admSlotCfg().days.map(x=>x.date)])].sort();
+    let dates=dayList();
+    if(!dates.length){ Admissions.slotSetup(()=>Admissions.interviewDay()); return; }
     let day=Admissions._iday&&dates.includes(Admissions._iday)?Admissions._iday:(dates.find(x=>x>=t0)||dates[dates.length-1]);
     let selKey=null, timer=null, t0s=0;
     const ov=document.createElement('div'); ov.className='axd-ov ax'; document.body.appendChild(ov);
@@ -17566,23 +17601,32 @@ const Admissions = {
     ov.addEventListener('click',e=>{ if(e.target===ov) close(); });
     const COVER=['AMAN policies and expectations','Classroom environment','Attendance and behavior','Tuition and payment','Trial / adjustment period',"Parents' questions"];
     const fams=()=>{ const by={}, L=[]; d.admissions.filter(a=>a.stage==='interview'&&a.interviewDate===day).forEach(a=>{ const k=a.appId||a.id; if(!by[k]){ by[k]={key:k,m:[],a}; L.push(by[k]); } by[k].m.push(a); });
-      L.forEach(g=>{ g.m.sort((x,y)=>(x.studentIdx||0)-(y.studentIdx||0)); g.a=g.m[0]; g.names=Admissions.axNames(g.m); }); return L.sort((x,y)=>(x.a.interviewTime||'99').localeCompare(y.a.interviewTime||'99')); };
-    const draw=()=>{ const L=fams(); if(!L.length){ const nd=dates.filter(x=>x!==day); day=nd[0]||day; if(!fams().length){ close(); return; } return draw(); }
-      if(!selKey||!L.some(g=>g.key===selKey)) selKey=L[0].key; const g=L.find(x=>x.key===selKey), a=g.a, seats=admSeats(), need=g.m.length, cover=a.cover||{};
+      L.forEach(g=>{ g.m.sort((x,y)=>(x.studentIdx||0)-(y.studentIdx||0)); g.a=g.m[0]; g.names=Admissions.axNames(g.m); g.title=admTitle(g.m); g.kids=admKids(g.m); }); return L.sort((x,y)=>(x.a.interviewTime||'99').localeCompare(y.a.interviewTime||'99')); };
+    const draw=()=>{ dates=dayList(); if(!dates.includes(day)) day=dates[0]||day; const L=fams(), open=admSlots().filter(x=>x.date===day&&!x.booked);
+      if(!selKey||!L.some(g=>g.key===selKey)) selKey=L[0]&&L[0].key; const g=L.find(x=>x.key===selKey), seats=admSeats();
       const unsched=d.admissions.filter(x=>x.stage==='interview'&&!x.interviewDate).length;
+      const rows=[...L.map(x=>({t:x.a.interviewTime||'99:99',f:x})),...open.map(x=>({t:x.time,slot:x}))].sort((x,y)=>x.t.localeCompare(y.t));
       const B=(label,act,p)=>`<button class="btn ${p?'btn-p':'btn-o'}" data-axdo="${act}">${label}</button>`;
-      ov.innerHTML=`<div class="axd"><div class="axd-top"><span class="ax-h2" style="flex:1;min-width:200px">Interview day · ${esc(nsLongDate(day))}</span>${dates.length>1?dates.map(x=>`<button class="ax-chip${x===day?' on':''}" data-axdd="${x}">${esc(nsShort(x))}</button>`).join(''):''}<button class="btn btn-o" id="axdX">Close</button></div>
-        <div class="axd-grid"><div class="axd-sl ax-card" style="padding:12px"><div class="ax-lab">Schedule · ${L.length} ${L.length===1?'family':'families'}</div>${L.map(x=>`<button type="button" class="axd-s${x.key===selKey?' on':''}" data-axdk="${esc(x.key)}"><time>${x.a.interviewTime?esc(fmtTime(x.a.interviewTime)):'No time'}</time><span style="min-width:0"><b dir="auto">${esc(x.names)}</b><small>${x.m.length} ${x.m.length===1?'child':'children'}${(()=>{ const s=nsStatus(x.a); return s&&s.k==='remind'?' · reminder due':''; })()}</small></span></button>`).join('')}
-          ${unsched?`<div class="ax-sub">${unsched} more in interview with no date yet.</div>`:''}<div class="ax-sub">After each interview, tap the result. The letter or message is prepared for you.</div></div>
-        <div class="ax-card" style="display:flex;flex-direction:column;gap:14px;padding:16px 18px"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div class="adm-avatar lg" data-phase="interview">${esc(((a.studentName||'?').trim().charAt(0)||'?').toUpperCase())}</div><div style="flex:1;min-width:200px"><div class="ax-h2" dir="auto" style="font-size:26px">${esc(g.names)}</div><div class="ax-sub">${esc(a.parentName||'')}${a.interviewTime?' · '+esc(fmtTime(a.interviewTime)):''}</div></div><button class="btn btn-p" id="axdTm">${timer?'■ '+'00:00':'▶ Start interview'}</button></div>
-          <div><div class="ax-lab" style="margin-bottom:6px">Children and seats</div><div class="axd-kids">${g.m.map(k=>`<div class="ax-kid" style="padding:10px 12px"><b dir="auto">${esc(k.studentName)}</b><div class="ax-sub">${esc([k.studentAge?k.studentAge+' yrs':'',k.studentGrade||'',k.program||''].filter(Boolean).join(' · '))}</div>${admHealthText(k)?`<div class="ax-sub" style="color:var(--bad)">${esc(admHealthText(k))}</div>`:''}</div>`).join('')}</div>
+      let main;
+      if(g){ const a=g.a, need=g.m.length, cover=a.cover||{};
+        main=`<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div class="adm-avatar lg" data-phase="interview">${esc(((g.title||'?').trim().charAt(0)||'?').toUpperCase())}</div><div style="flex:1;min-width:200px"><div class="ax-h2" dir="auto" style="font-size:26px">${esc(g.title)}</div><div class="ax-sub">${esc(g.kids)} · ${need} ${need===1?'child':'children'}${a.interviewTime?' · '+esc(fmtTime(a.interviewTime)):''}</div></div><button class="btn btn-p" id="axdTm">▶ Start interview</button></div>
+          <div><div class="ax-lab" style="margin-bottom:6px">Children and seats</div><div class="axd-kids">${g.m.map(k=>`<div class="ax-kid" style="padding:10px 12px"><b dir="auto">${esc(admFirstName(k.studentName))}</b><div class="ax-sub">${esc([k.studentAge?k.studentAge+' yrs':'',k.studentGrade||'',k.program||''].filter(Boolean).join(' · '))}</div>${admHealthText(k)?`<div class="ax-sub" style="color:var(--bad)">${esc(admHealthText(k))}</div>`:''}</div>`).join('')}</div>
             <div class="ax-strip ${seats.open>=need?'ok':'warn'}" style="margin-top:8px"><div class="grow"><b>${need} ${need===1?'seat':'seats'} needed · ${seats.open} open</b><span class="ax-sub">${seats.open>=need?'After this family, '+(seats.open-need)+' would stay open.':'Not enough seats yet. Siblings wait together.'}</span></div></div></div>
           <div><div class="ax-lab" style="margin-bottom:6px">Cover in the interview</div><div class="axd-chk">${COVER.map((c,i)=>`<button type="button" class="${cover[i]?'on':''}" data-axdc="${i}"><i>${cover[i]?'✓':''}</i>${esc(c)}</button>`).join('')}</div></div>
           <div><div class="ax-lab" style="margin-bottom:6px">Notes</div><textarea id="axdNote" class="axr-note" style="min-height:90px" placeholder="What you heard, anything to follow up">${esc(a.intNote||'')}</textarea></div>
-          <div><div class="ax-lab" style="margin-bottom:6px">Result</div><div style="display:flex;gap:8px;flex-wrap:wrap">${B('✓ Interview done → send agreement form','adv',1)}${B('Send reminder','nsremind')}${B('Reschedule','resched')}${B('Waiting list','wl')}${B('Not a fit right now','nf')}</div></div></div></div></div>`;
+          <div><div class="ax-lab" style="margin-bottom:6px">Result</div><div style="display:flex;gap:8px;flex-wrap:wrap">${B('✓ Interview done → send agreement form','adv',1)}${B('Send reminder','nsremind')}${B('Reschedule','resched')}${B('Waiting list','wl')}${B('Not a fit right now','nf')}</div></div>`;
+      } else main=`<div style="padding:30px 10px;text-align:center"><div class="ax-h2">No interviews booked for ${esc(nsShort(day))}</div><div class="ax-sub" style="margin-top:6px">${open.length?'Tap an open time on the left to book a family into it.':'Add interview times to see open slots here.'}</div></div>`;
+      ov.innerHTML=`<div class="axd"><div class="axd-top"><span class="ax-h2" style="flex:1;min-width:200px">Interview day · ${esc(nsLongDate(day))}</span>${dates.length>1?dates.map(x=>`<button class="ax-chip${x===day?' on':''}" data-axdd="${x}">${esc(nsShort(x))}</button>`).join(''):''}<button class="btn btn-o" id="axdSet">⚙ Interview times</button><button class="btn btn-o" id="axdX">Close</button></div>
+        <div class="axd-grid"><div class="axd-sl ax-card" style="padding:12px"><div class="ax-lab">Schedule · ${L.length} booked · ${open.length} open</div>${rows.length?rows.map(r=>r.f?`<button type="button" class="axd-s${r.f.key===selKey?' on':''}" data-axdk="${esc(r.f.key)}"><time>${r.f.a.interviewTime?esc(fmtTime(r.f.a.interviewTime)):'No time'}</time><span style="min-width:0"><b dir="auto">${esc(r.f.title)}</b><small>${esc(r.f.kids)}${(()=>{ const s=nsStatus(r.f.a); return s&&s.k==='remind'?' · reminder due':''; })()}</small></span></button>`:`<button type="button" class="axd-s open" data-axds="${r.slot.date}|${r.slot.time}" style="border-style:dashed;border-color:var(--gold)"><time>${esc(fmtTime(r.slot.time))}</time><span style="min-width:0"><b style="color:var(--gold-deep,#7a5410)">Open</b><small>Tap to book a family</small></span></button>`).join(''):'<div class="ax-sub">Nothing on this day yet.</div>'}
+          ${unsched?`<div class="ax-sub">${unsched} in interview with no time yet.</div>`:''}<div class="ax-sub">After each interview, tap the result. The letter or message is prepared for you.</div></div>
+        <div class="ax-card" style="display:flex;flex-direction:column;gap:14px;padding:16px 18px">${main}</div></div></div>`;
       $('#axdX',ov).onclick=close;
+      $('#axdSet',ov).onclick=()=>Admissions.slotSetup(()=>draw());
       $$('[data-axdd]',ov).forEach(b=>b.onclick=()=>{ day=b.dataset.axdd; Admissions._iday=day; selKey=null; draw(); });
       $$('[data-axdk]',ov).forEach(b=>b.onclick=()=>{ selKey=b.dataset.axdk; draw(); });
+      $$('[data-axds]',ov).forEach(b=>b.onclick=()=>{ const [dv,tv]=b.dataset.axds.split('|'); close(); Admissions.slotBook(dv,tv,null); });
+      if(!g) return;
+      const a=g.a;
       $$('[data-axdc]',ov).forEach(b=>b.onclick=()=>{ const i=+b.dataset.axdc; g.m.forEach(x=>{ x.cover=Object.assign({},x.cover||{}); x.cover[i]=!x.cover[i]; }); DB.save(); draw(); });
       const nt=$('#axdNote',ov); nt.onchange=()=>{ g.m.forEach(x=>{ x.intNote=nt.value.trim(); }); DB.save(); };
       const tm=$('#axdTm',ov); tm.onclick=()=>{ if(timer){ clearInterval(timer); timer=null; tm.textContent='▶ Start interview'; return; } t0s=Date.now(); tm.textContent='■ 00:00'; timer=setInterval(()=>{ const sec=Math.floor((Date.now()-t0s)/1000); const el=$('#axdTm',ov); if(!el){ clearInterval(timer); timer=null; return; } el.textContent='■ '+String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0'); },1000); };
@@ -17599,7 +17643,7 @@ const Admissions = {
     // families = same application + same stage (the same grouping the follow-up logic uses)
     const byKey={}, groups=[];
     d.admissions.forEach(a=>{ const k=(a.appId||a.id)+'|'+a.stage; let g=byKey[k]; if(!g){ g=byKey[k]={key:k,stage:a.stage,m:[]}; groups.push(g); } g.m.push(a); });
-    groups.forEach(g=>{ g.m.sort((x,y)=>(x.studentIdx||0)-(y.studentIdx||0)); g.a=g.m[0]; g.id=g.a.id; g.names=Admissions.axNames(g.m); });
+    groups.forEach(g=>{ g.m.sort((x,y)=>(x.studentIdx||0)-(y.studentIdx||0)); g.a=g.m[0]; g.id=g.a.id; g.names=Admissions.axNames(g.m); g.title=admTitle(g.m); g.kids=admKids(g.m); });
     const wlList=groups.filter(g=>g.stage==='waitlist').sort((x,y)=>(x.a.waitlistSince||'').localeCompare(y.a.waitlistSince||''));
     const wlPos=g=>{ const i=wlList.indexOf(g); return i<0?null:i+1; };
     const fitOf=g=>g.stage==='waitlist'?((Admissions._fit||{})[g.a.id]||null):null;
@@ -17637,14 +17681,14 @@ const Admissions = {
     const tod=[]; const seenFu={};
     groups.forEach(g=>{ const s=nsk(g); if(!s||seenFu[g.key]) return; seenFu[g.key]=1;
       const L={passed:['Interview time passed. Did they come?','No-show','noshow'],remind:['Interview is coming up','Send reminder','nsremind'],nudge:['Nudge due · day '+s.since+(s.cutAt?' · closes '+nsShort(s.cutAt):''),'Send nudge','nsnudge'],cutoff:['No reply in '+s.since+' days','Close out','nsclose']}[s.k];
-      tod.push({dot:s.k==='cutoff'?'r':'',title:g.names,sub:L[0],btn:`<button class="btn btn-p btn-sm" data-adm="${g.a.id}" data-act="${L[2]}">${L[1]}</button>`}); });
+      tod.push({dot:s.k==='cutoff'?'r':'',title:g.title,sub:g.kids+' · '+L[0],btn:`<button class="btn btn-p btn-sm" data-adm="${g.a.id}" data-act="${L[2]}">${L[1]}</button>`}); });
     const fitG=ordered.filter(g=>g.stage==='waitlist'&&(fitOf(g)||{}).fits);
-    if(seats.open>0&&fitG.length) tod.push({dot:'g',title:seats.open+(seats.open===1?' seat is open':' seats are open'),sub:admJoinNames(fitG.slice(0,3).map(g=>g.names))+' fit'+(fitG.length===1&&fitG[0].m.length===1?'s':''),btn:`<button class="btn btn-p btn-sm" data-axgo="${fitG[0].id}" data-axtabgo="msg">Offer a seat</button>`});
+    if(seats.open>0&&fitG.length) tod.push({dot:'g',title:seats.open+(seats.open===1?' seat is open':' seats are open'),sub:admJoinNames(fitG.slice(0,3).map(g=>g.title))+' fit'+(fitG.length===1&&fitG[0].m.length===1?'s':''),btn:`<button class="btn btn-p btn-sm" data-axgo="${fitG[0].id}" data-axtabgo="msg">Offer a seat</button>`});
     const revG=ordered.filter(g=>g.stage==='review');
-    if(revG.length) tod.push({dot:'v',title:revG.length+(revG.length===1?' new application':' new applications'),sub:revG.slice(0,2).map(g=>g.names).join(' · ')+(revG.length>2?' …':''),btn:`<button class="btn btn-o btn-sm" data-axgo="${revG[0].id}">Review</button>`});
+    if(revG.length) tod.push({dot:'v',title:revG.length+(revG.length===1?' new application':' new applications'),sub:revG.slice(0,2).map(g=>g.title).join(' · ')+(revG.length>2?' …':''),btn:`<button class="btn btn-o btn-sm" data-axgo="${revG[0].id}">Review</button>`});
     const decG=ordered.filter(g=>g.stage==='decision'), enrG=ordered.filter(g=>g.stage==='enrollment');
-    if(decG.length) tod.push({dot:'',title:decG.length+(decG.length===1?' family is':' families are')+' ready for a decision',sub:decG.slice(0,2).map(g=>g.names).join(' · '),btn:`<button class="btn btn-o btn-sm" data-axgo="${decG[0].id}">Open</button>`});
-    if(enrG.length) tod.push({dot:'g',title:enrG.length+(enrG.length===1?' family is':' families are')+' ready to enroll',sub:enrG.slice(0,2).map(g=>g.names).join(' · '),btn:`<button class="btn btn-o btn-sm" data-axgo="${enrG[0].id}">Open</button>`});
+    if(decG.length) tod.push({dot:'',title:decG.length+(decG.length===1?' family is':' families are')+' ready for a decision',sub:decG.slice(0,2).map(g=>g.title).join(' · '),btn:`<button class="btn btn-o btn-sm" data-axgo="${decG[0].id}">Open</button>`});
+    if(enrG.length) tod.push({dot:'g',title:enrG.length+(enrG.length===1?' family is':' families are')+' ready to enroll',sub:enrG.slice(0,2).map(g=>g.title).join(' · '),btn:`<button class="btn btn-o btn-sm" data-axgo="${enrG[0].id}">Open</button>`});
     const ls=d.settings.admissionsLastSync, lsDays=ls?Math.floor((Date.now()-new Date(ls).getTime())/864e5):null;
     if(d.admissions.length&&(lsDays===null||lsDays>=7)) tod.push({dot:'r',title:lsDays===null?'The website has never been synced':'Website not synced in '+lsDays+' days',sub:'New applications may be waiting',btn:`<button class="btn btn-o btn-sm" data-axsync="1">Sync now</button>`});
     const todShown=tod.slice(0,5);
@@ -17657,7 +17701,7 @@ const Admissions = {
       <img class="ax-logo" src="${AMAN_LOGO}" alt="AMAN logo">
       <div style="min-width:0"><div class="ax-t1"><span class="serif">AMAN Admissions</span><span class="ar" lang="ar" dir="rtl">المدرسة النورية</span></div><div class="ax-tag">Youth Educated… Family Cultivated… World Illuminated</div></div>
       <span class="ax-sp"></span>
-      ${d.admissions.some(a=>a.stage==='interview'&&a.interviewDate)?'<button class="ax-hbtn" id="axDay">🗓 Interview day</button>':''}
+      <button class="ax-hbtn" id="axDay">🗓 Interview day</button>
       <button class="ax-hbtn" id="axSeatBtn" aria-expanded="${Admissions._plan?'true':'false'}" title="Plan the seats">▦ ${seats.open} open</button>
       <button class="ax-hbtn gold" id="admSync" title="Sync new applications from the website. ${esc(lastSyncTxt)}">⇪ Sync</button>
       <button class="ax-hbtn" id="admAdd">＋ Add</button>
@@ -17681,7 +17725,7 @@ const Admissions = {
     const listRows=(()=>{ let prev='',h=''; shown.forEach(g=>{ if(g.stage!==prev){ prev=g.stage; const n=shown.filter(x=>x.stage===g.stage).length; h+=`<div class="ax-gh">${esc(LABEL[g.stage])} · ${n}</div>`; }
       const t=rowTag(g), a=g.a, on=selG&&g.id===selG.id, hf=admHealthText(a);
       h+=`<button type="button" class="ax-fam${on?' on':''}" data-axsel="${g.id}" aria-pressed="${on}"><div class="adm-avatar" data-phase="${admPhaseKey(a)}">${esc(((a.studentName||'?').trim().charAt(0)||'?').toUpperCase())}</div>
-        <span style="flex:1;min-width:0"><span class="nm" dir="auto">${esc(g.names)||'(unnamed)'}</span><span class="ln">${esc(rowLine(g))}${hf?' · ⚕':''}</span></span>${t[0]?`<span class="tag ${tcls[t[1]]}">${esc(t[0])}</span>`:''}</button>`; });
+        <span style="flex:1;min-width:0"><span class="nm" dir="auto">${esc(g.title)}</span><span class="ln">${esc(g.kids)} · ${esc(rowLine(g))}${hf?' · ⚕':''}</span></span>${t[0]?`<span class="tag ${tcls[t[1]]}">${esc(t[0])}</span>`:''}</button>`; });
       return h||`<div class="ax-sub" style="padding:16px">${find?'No one matches that search.':'Nothing needs action. Switch to All to see every family.'}</div>`; })();
 
     const listPane=`<section class="ax-card ax-listpane ax-only-list" style="padding:12px 0 8px">
@@ -17691,7 +17735,7 @@ const Admissions = {
         </div>${listRows}</section>`;
 
     const stepCnt=ADM_STEPS.map((_,i)=>groups.filter(g=>admStepOf(g.a)===i+1).length), enrN=groups.filter(g=>g.stage==='enrolled').length, hasDay=d.admissions.some(a=>a.stage==='interview'&&a.interviewDate);
-    const stepsHTML=`<section class="ax-card axs ax-only-list"><div class="axs-row">${ADM_STEPS.map((n,i)=>`<button type="button" class="axs-b${Admissions._step===i+1?' on':''}${stepCnt[i]?'':' z'}" data-axstep="${i+1}" aria-pressed="${Admissions._step===i+1}"><i>${i+1}</i><span><b>${esc(n)}</b><small>${stepCnt[i]} ${stepCnt[i]===1?'family':'families'}</small></span></button>`).join('')}</div>
+    const stepsHTML=`<section class="ax-card axs ax-only-list"><div class="axs-row">${ADM_STEPS.map((n,i)=>`<button type="button" class="axs-b${Admissions._step===i+1?' on':''}${stepCnt[i]?'':' z'}" data-axstep="${i+1}" aria-pressed="${Admissions._step===i+1}"><i>${i+1}</i><span><b>${esc(n)}</b><small>${stepCnt[i]}</small></span></button>`).join('')}</div>
       <div class="ax-sub" style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center"><span>${Admissions._step?'Showing step '+Admissions._step+', '+esc(ADM_STEPS[Admissions._step-1])+'. Tap it again to see everyone.':'Tap a step to see only those families.'}</span><span style="flex:1"></span><span>Seats open: a reviewed family goes to interview. Full: waiting list.</span>${enrN?`<span>· ${enrN} enrolled</span>`:''}</div></section>`;
     v.innerHTML=`<div class="ax" data-scr="${Admissions._scr||'list'}">${hdr}${d.admissions.length?stepsHTML:''}
       ${!d.admissions.length?`<div class="empty"><div class="big">📥</div><h3>No applications yet</h3><p>Sync from the website's Google Sheet, or add a phone / walk-in application manually.</p>
@@ -17720,7 +17764,7 @@ const Admissions = {
           <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-o btn-sm" data-axplan="fill">Fill in line order</button><button class="btn btn-o btn-sm" data-axplan="clear">Clear</button></div>
           <div class="ax-sub">Tap families to see what happens. To make an offer, open the family and use “Offer the seat”. Families still in interview are what-if only.</div></div>
         <div style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:8px">${cands.map(g=>{ const on=!!pick[g.key], f=fitOf(g);
-          return `<div class="ax-cand${on?' on':''}"><button type="button" class="tg" data-axpick="${esc(g.key)}" aria-pressed="${on}"><span class="ax-box">${on?'✓':''}</span><span style="flex:1;min-width:0"><b dir="auto" style="display:block;font-size:16px">${esc(g.names)}</b><span class="ax-sub">${g.stage==='waitlist'?'Waiting #'+(admWaitlistPos(g.a)||'?'):'What-if only · in interview'} · ${g.m.length} seat${g.m.length===1?'':'s'}</span></span></button>${f&&f.fits?'<span class="tag tag-green">Fits</span>':''}</div>`; }).join('')||'<div class="ax-sub">No one is waiting or in interview.</div>'}</div></div></section>`; };
+          return `<div class="ax-cand${on?' on':''}"><button type="button" class="tg" data-axpick="${esc(g.key)}" aria-pressed="${on}"><span class="ax-box">${on?'✓':''}</span><span style="flex:1;min-width:0"><b dir="auto" style="display:block;font-size:16px">${esc(g.title)}</b><span class="ax-sub">${esc(g.kids)} · ${g.stage==='waitlist'?'Waiting #'+(admWaitlistPos(g.a)||'?'):'What-if only · in interview'} · ${g.m.length} seat${g.m.length===1?'':'s'}</span></span></button>${f&&f.fits?'<span class="tag tag-green">Fits</span>':''}</div>`; }).join('')||'<div class="ax-sub">No one is waiting or in interview.</div>'}</div></div></section>`; };
 
     // ---------- detail pane ----------
     const tab=()=>Admissions._tab||'msg';
@@ -17749,9 +17793,9 @@ const Admissions = {
       const si=ADM_STAGE_ORDER.indexOf(st); const wlp=st==='waitlist'?wlPos(g):null;
       const track=st==='waitlist'&&wlp?`<div><div class="ax-lab" style="margin-bottom:6px">Place in line</div><div style="display:flex;gap:6px;flex-wrap:wrap">${wlList.map((x,i)=>`<span title="${esc(x.names)}" style="width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;border:2px solid ${i+1===wlp?'var(--gold)':'var(--line2)'};background:${i+1===wlp?'var(--gold-soft)':'transparent'};color:var(--ink)">${i+1}</span>`).join('')}</div></div>`:'';
       const tg=rowTag(g);
-      const head=`<div class="ax-mbar"><button class="btn btn-o btn-sm" data-axback="1">Back</button><b dir="auto" style="flex:1;min-width:0;font-size:18px">${esc(g.names)}</b>${tg[0]?`<span class="tag ${tcls[tg[1]]}">${esc(tg[0])}</span>`:''}</div>
+      const head=`<div class="ax-mbar"><button class="btn btn-o btn-sm" data-axback="1">Back</button><b dir="auto" style="flex:1;min-width:0;font-size:18px">${esc(g.title)}</b>${tg[0]?`<span class="tag ${tcls[tg[1]]}">${esc(tg[0])}</span>`:''}</div>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px"><div class="adm-avatar lg" data-phase="${admPhaseKey(a)}">${esc(((a.studentName||'?').trim().charAt(0)||'?').toUpperCase())}</div>
-          <div style="flex:1 1 220px;min-width:0"><div class="ax-h2" dir="auto" style="font-size:28px;line-height:1.15;overflow-wrap:anywhere">${esc(g.names)}</div><div class="ax-sub" style="margin-top:3px">${esc(g.m.map(k=>[admFirstName(k.studentName),k.studentAge?k.studentAge+' yrs':'',k.studentGrade||''].filter(Boolean).join(', ')).join('  ·  '))}</div></div>
+          <div style="flex:1 1 220px;min-width:0"><div class="ax-h2" dir="auto" style="font-size:28px;line-height:1.15;overflow-wrap:anywhere">${esc(g.title)}</div><div class="ax-sub" style="margin-top:3px">${esc(g.m.map(k=>[admFirstName(k.studentName),k.studentAge?k.studentAge+' yrs':'',k.studentGrade||''].filter(Boolean).join(', ')).join('  ·  '))}</div></div>
           <span class="tag ${admStageTagClass(a)}">${esc(admStageDisplay(a))}${wlp?' #'+wlp:''}</span>${admNsTags(a)}</div>`;
       const tabs=`<div class="ax-tabs" role="tablist" aria-label="Family sections">${[['msg','Message'],['det','Family details'],['hist','History']].map(([k,l])=>`<button type="button" role="tab" class="ax-chip${tab()===k?' on':''}" aria-selected="${tab()===k}" data-axtab="${k}">${l}</button>`).join('')}</div>`;
       let body='';
@@ -18154,9 +18198,10 @@ const Admissions = {
         ${siblings.map(s=>`<label style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:4px;font-weight:400"><input type="checkbox" class="sib-cb" data-sid="${s.id}" checked style="width:auto"> ${esc(s.studentName)}</label>`).join('')}
         </div>`:''}
       <div class="grid tw-modal-grid" style="gap:12px">
-        <div class="field"><label>Interview date</label><input id="il-date" type="date"></div>
-        <div class="field"><label>Interview time</label>${timeWheelHTML('il-time','')}</div>
+        <div class="field"><label>Interview date</label><input id="il-date" type="date" value="${esc((opt&&opt.date)||'')}"></div>
+        <div class="field"><label>Interview time</label>${timeWheelHTML('il-time',(opt&&opt.time)||'')}</div>
       </div>
+      ${(()=>{ const sl=admSlots().filter(x=>!x.booked).slice(0,12); return sl.length?`<div class="field"><label>Open interview times</label><div style="display:flex;gap:6px;flex-wrap:wrap">${sl.map(x=>`<button type="button" class="ax-chip" data-slot="${x.date}|${x.time}" style="min-height:40px">${esc(nsShort(x.date))} · ${esc(fmtTime(x.time))}</button>`).join('')}</div></div>`:''; })()}
       <div class="field"><label>Interview location</label><input id="il-loc" value="${esc(AMAN_ADDRESS)}"></div>
       <div class="field"><label>Program</label><select id="il-prog"><option>In-Person</option><option>Online</option></select></div>
       <div class="field"><label>Hold this offer for (days)</label><input id="il-exp" type="number" min="0" max="90" value="${nsCfg().expiryDays}"><div style="font-size:12px;color:var(--ink3);margin-top:3px">The letter and message will say the spot is held until that date. 0 = no expiry.</div></div>
@@ -18164,6 +18209,7 @@ const Admissions = {
       <div class="mfoot"><button class="btn btn-o" data-x="c">Cancel</button><button class="btn btn-p" data-x="s">${only?'Generate Letter':'Advance &amp; Generate Letter'}</button></div></div>`, true);
     $('[data-x=c]',o).onclick=()=>o.remove();
     wireTimeWheel(o, 'il-time');
+    $$('[data-slot]',o).forEach(b=>b.onclick=()=>{ const [dv,tv]=b.dataset.slot.split('|'); $('#il-date',o).value=dv; const w=o.querySelector('[data-timewheel-for="il-time"]'); if(w){ w.outerHTML=timeWheelHTML('il-time',tv); wireTimeWheel(o,'il-time'); } $$('[data-slot]',o).forEach(x=>x.classList.toggle('on',x===b)); });
     $('[data-x=s]',o).onclick=()=>{
       const dateVal = $('#il-date',o).value, timeVal = $('#il-time',o).value;
       if(!dateVal){ toast('Pick the interview date'); return; }
