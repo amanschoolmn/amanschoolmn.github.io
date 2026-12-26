@@ -1363,7 +1363,7 @@ a,button,input,select,textarea,[data-go],label{touch-action:manipulation;-webkit
       <h1>AMAN Central<span class="ar">المدرسة النورية</span></h1>
     </div>
     <nav class="nav" id="nav"></nav>
-    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 152<span id="foot-count" hidden>0</span></div>
+    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 153<span id="foot-count" hidden>0</span></div>
   </aside>
   <nav id="tabbar" aria-label="Quick navigation"><a href="#/dashboard" data-tb="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>Home</a><a href="#/students" data-tb="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.5-6 7-6s6.2 2 7 6"/></svg>Students</a><a href="#" data-tb="classmode" id="tbClass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></svg>Class Mode</a><a href="#/posupdate" data-tb="posupdate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>Quick update</a><a href="#" data-tb="more" id="tbMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</a></nav>
 
@@ -1375,6 +1375,7 @@ a,button,input,select,textarea,[data-go],label{touch-action:manipulation;-webkit
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
         Search or command… <kbd>⌘K</kbd>
       </button>
+      <button class="prchip" id="prChip" type="button" aria-label="Prayer times" hidden></button>
       <div class="top-acts">
         <button class="iconbtn" id="quickAdd" title="Add resource" aria-label="Add resource"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
         <button class="iconbtn" id="layBtn" title="Customize layout" aria-label="Customize layout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
@@ -5185,6 +5186,7 @@ function wireCards(root){
 /* ================= MODULE: DASHBOARD — MISSION CONTROL ================= */
 const WIDGETS = [
  {id:'nextcall', name:'Next call (family call schedule)'},
+ {id:'prayer', name:'Prayer times (next prayer and class day)'},
  {id:'focus', name:'Needs Attention (daily checklist)'},
  {id:'momentum', name:'This Month’s Momentum'},
  {id:'kpis', name:'School Health KPIs'},
@@ -5216,7 +5218,7 @@ const REMINDERS = [
 // buttons carry individual accents instead, since .wbare strips the
 // wrapper's border/background entirely).
 const WIDGET_ACCENT = {
-  nextcall:'var(--green)', focus:'var(--gold)', momentum:'var(--ok)', quick:'var(--info)', week:'var(--green)',
+  nextcall:'var(--green)', prayer:'var(--gold)', focus:'var(--gold)', momentum:'var(--ok)', quick:'var(--info)', week:'var(--green)',
   schedule:'var(--info)', memo:'var(--green)', qmap:'#7B4FA0', gbmap:'var(--gold)', atttrend:'var(--ok)', attheat:'var(--ok)',
   streaks:'var(--gold)', termgoals:'var(--green)', digest:'var(--info)', progress:'var(--gold)',
   fresh:'var(--info)', recognitions:'var(--gold)', ai:'#7B4FA0', activity:'var(--ink3)', tuition:'var(--gold)'
@@ -5229,7 +5231,7 @@ render(v){
   // widget order: merge stored prefs with any new widgets (non-destructive migration)
   const known = WIDGETS.map(w=>w.id);
   let on = d.settings.widgets;
-  if(on){ on = on.filter(x=>known.includes(x)); known.forEach(k=>{ if(!on.includes(k) && !(d.settings.hiddenW||[]).includes(k)){ const qi=on.indexOf('qmap'); if(k==='nextcall') on.unshift(k); else if(k==='gbmap' && qi>=0) on.splice(qi+1,0,k); else on.push(k); } }); }
+  if(on){ on = on.filter(x=>known.includes(x)); known.forEach(k=>{ if(!on.includes(k) && !(d.settings.hiddenW||[]).includes(k)){ const qi=on.indexOf('qmap'); if(k==='nextcall') on.unshift(k); else if(k==='prayer'){ const ni=on.indexOf('nextcall'); on.splice(ni>=0?ni+1:0,0,k); } else if(k==='gbmap' && qi>=0) on.splice(qi+1,0,k); else on.push(k); } }); }
   else on = [...known];
   // ---- shared computations (once) ----
   const tdy = today();
@@ -5299,6 +5301,7 @@ render(v){
   // resource you've deliberately deferred, a birthday you've already
   // wished in person.
   W.nextcall = ()=>CALLS.nextCardHTML(true);
+  W.prayer = ()=>PRAYER.cardHTML();
   W.focus = ()=>{
     const items=[];
     stu.filter(s=>s.level==='Level 3').forEach(s=>(s.hifzGoalHistory||[]).filter(g=>g.status==='met'&&!g.celebrated).forEach(g=>
@@ -5594,7 +5597,7 @@ render(v){
      <textarea id="tuitionNote" placeholder="Fee status, reminders, notes for Br. Abdallah… saved automatically.">${esc(d.settings.tuitionNote||'')}</textarea>`;
 
   const hiddenEmpty=[];
-  for(const wid of on){ if(!W[wid]) continue; const inner=W[wid](); if(!inner){ if(wid==='streaks'||wid==='termgoals') hiddenEmpty.push(wid); continue; } h += `<div class="widget ${wid==='nextcall'||wid==='focus'||wid==='kpis'||wid==='momentum'||wid==='qmap'||wid==='gbmap'||wid==='attheat'||wid==='atttrend'?'wfull':''} ${wid==='kpis'?'wbare':''}" draggable="true" data-w="${wid}" style="${WIDGET_ACCENT[wid]?'border-top:3px solid '+WIDGET_ACCENT[wid]:''}">${inner}</div>`; }
+  for(const wid of on){ if(!W[wid]) continue; const inner=W[wid](); if(!inner){ if(wid==='streaks'||wid==='termgoals') hiddenEmpty.push(wid); continue; } h += `<div class="widget ${wid==='nextcall'||wid==='prayer'||wid==='focus'||wid==='kpis'||wid==='momentum'||wid==='qmap'||wid==='gbmap'||wid==='attheat'||wid==='atttrend'?'wfull':''} ${wid==='kpis'||wid==='prayer'?'wbare':''}" draggable="true" data-w="${wid}" style="${WIDGET_ACCENT[wid]?'border-top:3px solid '+WIDGET_ACCENT[wid]:''}">${inner}</div>`; }
   if(hiddenEmpty.length) h += `<div class="widget wfull no-print" style="padding:10px 14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span class="ai-sub">Nothing to show yet: ${hiddenEmpty.map(x=>x==='streaks'?'🔥 Streaks (need 3+ perfect sessions)':'🎯 Term goals').join(' · ')}</span>${hiddenEmpty.includes('termgoals')?'<button class="btn btn-o btn-sm" id="tgAdd" style="margin-left:auto">＋ Add term goal</button>':''}</div>`;
   h += `</div>`;
   const dmode=Dashboard.mode();
@@ -5811,7 +5814,7 @@ const Dashboard = {_clk:null,
     const hdc=HD.cardHTML(); const list=stale.slice(0,3), sl=`<div class="card" style="margin-top:12px;padding:14px"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:700;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)">Longest since last update</div><button class="btn btn-ghost btn-sm" data-go="#/posupdate">All ${stale.length} →</button></div><div id="cdList" style="margin-top:4px">${list.length?list.map(r=>Dashboard.stRow(r.s)).join(''):'<div style="padding:14px 0;color:var(--ink3)">Everyone is current. 🎉</div>'}</div></div>`;
     const cel=Dashboard.bdayHTML(bdays);
     const plan=`<div class="widget" style="margin-top:12px">${weekHTML}</div>`;
-    return Dashboard.toggle('class')+CALLS.nextCardHTML()+hero+tiles+hdc+sl+cel+plan; },
+    return Dashboard.toggle('class')+CALLS.nextCardHTML()+'<div style="margin-top:12px">'+PRAYER.cardHTML()+'</div>'+hero+tiles+hdc+sl+cel+plan; },
   /* L2: this-week birthday list. Names are wrapped in <bdi> so an Arabic name can't scramble the English words around it. */
   bdayHTML(bdays){ if(!bdays||!bdays.length) return '';
     let list=bdays.filter(x=>x.in<=7), soon=false; if(!list.length){ list=bdays; soon=true; }
@@ -14411,6 +14414,141 @@ function famColor(key){
   return {c, t:`color-mix(in srgb,${c} 13%,var(--surface))`, t2:`color-mix(in srgb,${c} 22%,var(--surface))`};
 }
 const CALL_TODAY=()=>today();
+/* ================= build 153: PRAYER (prayer times worked out on the device) ================= */
+const PRAYER={
+  METHODS:{isna:{n:'ISNA',d:'Fajr and Isha 15°',f:15,i:15},mwl:{n:'Muslim World League',d:'18° and 17°',f:18,i:17},umm:{n:'Umm al-Qura',d:'18.5° · Isha 90 min',f:18.5,im:90},egy:{n:'Egyptian',d:'19.5° and 17.5°',f:19.5,i:17.5},kar:{n:'Karachi',d:'18° and 18°',f:18,i:18}},
+  KEYS:['fajr','dhuhr','asr','maghrib','isha'], NAMES:{fajr:'Fajr',sunrise:'Sunrise',dhuhr:'Dhuhr',asr:'Asr',maghrib:'Maghrib',isha:'Isha'},
+  cfg(){ const st=DB.data.settings; if(!st.prayer) st.prayer={}; const p=st.prayer; if(p.lat==null||p.lon==null){ p.lat=45.12; p.lon=-93.29; p.label='Coon Rapids, MN'; } if(!PRAYER.METHODS[p.method]) p.method='isna'; if(p.asr!=='han') p.asr='std'; if(!p.adj) p.adj={}; if(!p.label) p.label='My location'; return p; },
+  raw(dt,p){ const lat=p.lat, lon=p.lon, r=Math.PI/180, M0=PRAYER.METHODS[p.method]||PRAYER.METHODS.isna, tz=-new Date(dt.getFullYear(),dt.getMonth(),dt.getDate(),12).getTimezoneOffset()/60, fix=(x,n)=>((x%n)+n)%n;
+    const jd=Date.UTC(dt.getFullYear(),dt.getMonth(),dt.getDate())/864e5+2440587.5-lon/360+.5, D=jd-2451545, g=fix(357.529+.98560028*D,360), q=fix(280.459+.98564736*D,360), L=fix(q+1.915*Math.sin(g*r)+.02*Math.sin(2*g*r),360), e=23.439-3.6e-7*D;
+    const RA=fix(Math.atan2(Math.cos(e*r)*Math.sin(L*r),Math.cos(L*r))/r/15,24), dec=Math.asin(Math.sin(e*r)*Math.sin(L*r))/r; let eq=q/15-RA; eq=fix(eq+12,24)-12;
+    const noon=12-eq-lon/15+tz, ang=a=>Math.acos((-Math.sin(a*r)-Math.sin(dec*r)*Math.sin(lat*r))/(Math.cos(dec*r)*Math.cos(lat*r)))/r/15, M=h=>Math.round(h*60);
+    const fa=p.asr==='han'?2:1, asrA=Math.atan(1/(fa+Math.tan(Math.abs(lat-dec)*r)))/r, asr=Math.acos((Math.sin(asrA*r)-Math.sin(lat*r)*Math.sin(dec*r))/(Math.cos(lat*r)*Math.cos(dec*r)))/r/15;
+    const mag=M(noon+ang(.833))+1;
+    return {fajr:M(noon-ang(M0.f)), sunrise:M(noon-ang(.833)), dhuhr:M(noon)+1, asr:M(noon+asr), maghrib:mag, isha:M0.im?mag+M0.im:M(noon+ang(M0.i))}; },
+  times(dt,noAdj){ const p=PRAYER.cfg(), T=PRAYER.raw(dt,p); if(!noAdj) PRAYER.KEYS.forEach(k=>{ if(p.adj[k]) T[k]+=p.adj[k]; }); return T; },
+  len(k,dow){ let s={}; try{ s=CALLS.cfg().salah||{}; }catch(e){} return (k==='dhuhr'&&dow===5)?(s.jum||90):(s.len||30); },
+  f12(min){ return fmtTime(CALLS.hm(((Math.round(min)%1440)+1440)%1440)); },
+  left(m){ m=Math.max(0,Math.round(m)); return m<60?'in '+m+' min':'in '+Math.floor(m/60)+'h '+(m%60)+'m'; },
+  state(){ const n=new Date(), mins=n.getHours()*60+n.getMinutes()+n.getSeconds()/60, T=PRAYER.times(n), K=PRAYER.KEYS, dow=n.getDay();
+    const tm=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,12), ym=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1,12), T2=PRAYER.times(tm), T0=PRAYER.times(ym);
+    let nowIn=null; K.forEach(k=>{ const l=PRAYER.len(k,dow); if(!isNaN(T[k])&&mins>=T[k]&&mins<T[k]+l) nowIn={k,until:T[k]+l}; });
+    let next=null, prev=null; K.forEach(k=>{ if(isNaN(T[k])) return; if(T[k]>mins){ if(!next) next={k,t:T[k]}; } else prev={k,t:T[k]}; });
+    if(!next) next={k:'fajr',t:T2.fajr+1440,tomorrow:true}; if(!prev) prev={k:'isha',t:T0.isha-1440};
+    return {n,mins,T,nowIn,next,prev,dow,frac:Math.max(0,Math.min(1,(mins-prev.t)/Math.max(1,next.t-prev.t))),soon:!nowIn&&next.t-mins<=15}; },
+  style(){ if(document.getElementById('pr-style')) return; const st=document.createElement('style'); st.id='pr-style'; st.textContent=`
+    .prchip{display:flex;align-items:center;gap:8px;height:42px;padding:0 14px 0 6px;border-radius:21px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);font:inherit;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap;flex:none;transition:background .25s,color .25s,border-color .25s}
+    .prchip[hidden]{display:none}
+    .prchip .prring{position:relative;width:32px;height:32px;flex:none;display:flex;align-items:center;justify-content:center;font-size:14px}.prchip .prring svg{position:absolute;inset:0;width:32px;height:32px;transform:rotate(-90deg)}
+    .prchip .pc{color:var(--ink3);font-weight:600;font-size:12.5px;margin-left:2px}
+    .prchip.soon{background:var(--gold);border-color:var(--gold);color:#1b3a2c;animation:prp 2.4s ease-in-out infinite}.prchip.soon .pc{color:#1b3a2c}
+    .prchip.now{background:var(--green);border-color:var(--green);color:#fff}.prchip.now .pc{color:#e6f1ea}
+    @keyframes prp{0%,100%{box-shadow:0 0 0 0 rgba(217,172,84,.5)}50%{box-shadow:0 0 0 8px rgba(217,172,84,0)}}
+    @media (prefers-reduced-motion:reduce){.prchip.soon{animation:none}}
+    @media (max-width:980px){.prchip .pn{display:none}.prchip{padding-right:12px}}
+    .prbk{position:fixed;inset:0;z-index:8999;background:rgba(0,0,0,.12)}
+    .prpop{position:fixed;z-index:9000;width:min(372px,94vw);max-height:calc(100vh - 90px);overflow:auto;background:var(--surface);border:1px solid var(--line2);border-radius:22px;box-shadow:0 24px 70px rgba(0,0,0,.32);padding:16px 16px 14px}
+    .prrow{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:13px;font-size:14.5px}
+    .prrow b{flex:1}.prrow .tm{font-family:var(--serif,Georgia,serif);font-weight:700;font-size:17px}.prrow .st{width:74px;text-align:right;font-size:11.5px;font-weight:700;color:var(--ink3)}
+    .prrow.nx{background:color-mix(in srgb,var(--gold) 22%,var(--surface));box-shadow:inset 0 0 0 1.4px var(--gold)}.prrow.nx .st{color:#8a6410}
+    .prrow.nw{background:color-mix(in srgb,var(--green) 16%,var(--surface));box-shadow:inset 0 0 0 1.4px var(--green)}.prrow.nw .st{color:var(--green)}
+    .prrow.ps .tm,.prrow.ps b{color:var(--ink3)}.prrow.ps .st{color:var(--green)}
+    .prcard{background:linear-gradient(135deg,#14301f,#2a5a41);color:#fff;border-radius:18px;padding:20px 22px;position:relative;overflow:hidden}
+    .prcard::before{content:"";position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cpath d='M22 4l4.5 11.5L38 12l-3.5 11.5L46 28l-11.5 4.5L38 44 26.5 40.5 22 52 17.5 40.5 6 44l3.5-11.5L-2 28l11.5-4.5L6 12l11.5 3.5z' fill='none' stroke='%23d8ac4c' stroke-opacity='.25'/%3E%3C/svg%3E");pointer-events:none}
+    .prcard>*{position:relative}.prcard .k{font-size:11px;letter-spacing:.16em;font-weight:700;color:#d9ac54}
+    .prcard h3{margin:6px 0 0;font-family:var(--serif,Georgia,serif);font-size:34px;color:#fff;line-height:1.1}.prcard .sb{color:#f0d58c;font-weight:600;font-size:16px;margin-top:4px}
+    .prtiles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:16px}
+    .prtile{border-radius:14px;padding:10px 6px;text-align:center;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18)}
+    .prtile b{display:block;font-size:12.5px;color:#e6efe9}.prtile .tm{display:block;font-family:var(--serif,Georgia,serif);font-weight:700;font-size:15px;margin-top:4px}.prtile small{display:block;font-size:10.5px;margin-top:3px;color:#9fc3ad;min-height:13px}
+    .prtile.nx{background:#d9ac54;border-color:#d9ac54;color:#1b3a2c}.prtile.nx b,.prtile.nx small{color:#1b3a2c}.prtile.nw{background:#2f7d4f;border-color:#58b37b}
+    .prtile.ps{opacity:.62}
+    .prbar{position:relative;height:30px;border-radius:12px;background:rgba(255,255,255,.12);margin-top:8px;overflow:hidden}
+    @media (max-width:560px){.prtiles{grid-template-columns:repeat(3,1fr)}.prcard h3{font-size:28px}}
+    `; document.head.appendChild(st); },
+  classStrip(S,light){ const dow=S.dow; if(dow!==6&&dow!==0) return ''; const a=540,b=840, pos=x=>Math.max(0,Math.min(100,(x-a)/(b-a)*100));
+    const hits=PRAYER.KEYS.map(k=>({k,a:S.T[k],b:S.T[k]+PRAYER.len(k,dow)})).filter(x=>!isNaN(x.a)&&x.b>a&&x.a<b);
+    const note=hits.length?hits.map(h=>PRAYER.NAMES[h.k]+' '+PRAYER.f12(h.a)+' to '+PRAYER.f12(h.b)).join(' · ')+' falls in class':'No prayer falls in class time today';
+    const col=light?'var(--ink3)':'#cfe0d5';
+    return `<div style="margin-top:14px"><div style="font-size:10.5px;letter-spacing:.14em;font-weight:700;color:${light?'var(--ink3)':'#d9ac54'}">CLASS DAY 9:00 AM TO 2:00 PM</div><div class="prbar" style="${light?'background:color-mix(in srgb,var(--green) 10%,var(--surface))':''}">`
+      +`<div style="position:absolute;left:0;top:0;bottom:0;width:${pos(S.mins)}%;background:${light?'color-mix(in srgb,var(--green) 35%,transparent)':'rgba(217,172,84,.28)'}"></div>`
+      +hits.map(h=>`<div title="${PRAYER.NAMES[h.k]}" style="position:absolute;top:3px;bottom:3px;left:${pos(h.a)}%;width:${Math.max(2,pos(h.b)-pos(h.a))}%;border-radius:7px;background:repeating-linear-gradient(45deg,#f6e7bd 0 4px,#e3bd62 4px 8px);border:1px solid #b8860b"></div>`).join('')
+      +(S.mins>=a&&S.mins<=b?`<div style="position:absolute;top:50%;left:${pos(S.mins)}%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#d9ac54;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)"></div>`:'')
+      +`</div><div style="font-size:12px;margin-top:6px;color:${col}">${esc(note)}</div></div>`; },
+  arcSVG(S){ const T=S.T, W=330, H=118, hz=88, x0=16, x1=W-16, lo=T.fajr-40, hi=T.isha+40, X=m=>x0+(m-lo)/(hi-lo)*(x1-x0);
+    const sr=T.sunrise, ss=T.maghrib-1, xa=X(sr), xb=X(ss), w=xb-xa, c1=[xa+.25*w,hz-82], c2=[xa+.75*w,hz-82];
+    let sun=''; if(S.mins>=sr&&S.mins<=ss){ const u=(S.mins-sr)/(ss-sr), v=1-u, bx=v*v*v*xa+3*v*v*u*c1[0]+3*v*u*u*c2[0]+u*u*u*xb, by=v*v*v*hz+3*v*v*u*c1[1]+3*v*u*u*c2[1]+u*u*u*hz; sun=`<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="13" fill="#d9ac54" opacity=".25"/><circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="7.5" fill="#d9ac54" stroke="#fff" stroke-width="2.4"/>`; }
+    else { const mx=X(Math.max(lo,Math.min(hi,S.mins>1440?S.mins-1440:S.mins))); sun=`<circle cx="${mx.toFixed(1)}" cy="${hz}" r="7.5" fill="#5b7fb0" stroke="#fff" stroke-width="2.4"/>`; }
+    const ticks=PRAYER.KEYS.map(k=>{ const x=X(T[k]), pass=T[k]<=S.mins, isN=S.next.k===k&&!S.next.tomorrow, isW=S.nowIn&&S.nowIn.k===k; return `<circle cx="${x.toFixed(1)}" cy="${hz}" r="5.5" fill="${isW?'#2f7d4f':pass?'#2f7d4f':isN?'#d9ac54':'var(--surface)'}" stroke="${isN?'#b8860b':pass||isW?'#2f7d4f':'#a89c7c'}" stroke-width="2"/><text x="${x.toFixed(1)}" y="${hz+22}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${isN?'#8a6410':'var(--ink3)'}">${PRAYER.NAMES[k].slice(0,3)}</text>`; }).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Sun path with the five prayers"><line x1="${x0}" y1="${hz}" x2="${x1}" y2="${hz}" stroke="var(--line2)" stroke-width="2"/><path d="M${xa.toFixed(1)} ${hz} C${c1[0].toFixed(1)} ${c1[1]} ${c2[0].toFixed(1)} ${c2[1]} ${xb.toFixed(1)} ${hz}" fill="rgba(217,172,84,.10)" stroke="#d9ac54" stroke-width="2" stroke-dasharray="4 4"/>${ticks}${sun}</svg>`; },
+  paintChip(){ const el=document.getElementById('prChip'); if(!el||typeof DB==='undefined'||!DB.data) return; PRAYER.style(); let S; try{ S=PRAYER.state(); }catch(e){ el.hidden=true; return; } el.hidden=false;
+    const k=S.nowIn?S.nowIn.k:S.next.k, nm=PRAYER.NAMES[k], R=11, C=2*Math.PI*R, off=C*(1-S.frac);
+    el.className='prchip'+(S.nowIn?' now':S.soon?' soon':'');
+    const lbl=S.nowIn?nm+' now':nm+' '+PRAYER.f12(S.next.t), sub=S.nowIn?'until '+PRAYER.f12(S.nowIn.until):PRAYER.left(S.next.t-S.mins);
+    const key=lbl+'|'+sub+'|'+Math.round(S.frac*60)+'|'+el.className; if(el._k===key) return; el._k=key;
+    el.innerHTML=`<span class="prring"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="${R}" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="3"/><circle cx="16" cy="16" r="${R}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg>🕌</span><span class="pn">${esc(lbl)}</span><span class="pc">${esc(sub)}</span>`;
+    el.title='Prayer times: '+PRAYER.KEYS.map(q=>PRAYER.NAMES[q]+' '+PRAYER.f12(S.T[q])).join(' · '); },
+  rowsHTML(S){ return PRAYER.KEYS.map(k=>{ const pass=S.T[k]+PRAYER.len(k,S.dow)<=S.mins, nw=S.nowIn&&S.nowIn.k===k, nx=!S.nowIn&&S.next.k===k&&!S.next.tomorrow||(S.nowIn&&false);
+      return `<div class="prrow ${nw?'nw':nx?'nx':pass?'ps':''}"><b>${PRAYER.NAMES[k]}</b><span class="tm">${PRAYER.f12(S.T[k])}</span><span class="st">${nw?'now':pass?'✓ passed':nx?'next':''}</span></div>`; }).join(''); },
+  pop(){ const old=document.getElementById('prPop'); if(old){ PRAYER.closePop(); return; } PRAYER.style(); const bk=document.createElement('div'); bk.className='prbk'; bk.id='prBk'; const p=document.createElement('div'); p.className='prpop'; p.id='prPop'; p.setAttribute('role','dialog'); p.setAttribute('aria-label','Prayer times today');
+    const chip=document.getElementById('prChip'), rc=chip?chip.getBoundingClientRect():{bottom:56,right:innerWidth-20}; p.style.top=Math.round(rc.bottom+8)+'px'; p.style.right=Math.max(8,Math.round(innerWidth-rc.right))+'px';
+    document.body.appendChild(bk); document.body.appendChild(p); bk.onclick=()=>PRAYER.closePop(); PRAYER._esc=e=>{ if(e.key==='Escape') PRAYER.closePop(); }; document.addEventListener('keydown',PRAYER._esc); PRAYER.fillPop(); },
+  fillPop(){ const p=document.getElementById('prPop'); if(!p) return; const S=PRAYER.state(), cf=PRAYER.cfg(), d=S.n;
+    p.innerHTML=`<div style="display:flex;align-items:center;gap:8px"><div style="flex:1"><div style="font-size:11px;letter-spacing:.14em;font-weight:700;color:var(--ink3)">TODAY · ${esc(['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'][d.getDay()])} ${esc(fmtDate(CALLS.isoOf(d)))}</div><div style="font-size:12.5px;color:var(--ink3);margin-top:2px">Sunrise ${PRAYER.f12(S.T.sunrise)} · ${esc(cf.label)}</div></div><button class="iconbtn" id="prX" aria-label="Close" style="width:36px;height:36px">✕</button></div>
+      <div style="margin:6px 0 2px">${PRAYER.arcSVG(S)}</div><div>${PRAYER.rowsHTML(S)}</div>${PRAYER.classStrip(S,true)}
+      <div style="display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><span style="flex:1;font-size:11.5px;color:var(--ink3)">Worked out on this iPad · ${esc(PRAYER.METHODS[cf.method].n)} · ${cf.asr==='han'?'Hanafi':'Standard'} Asr</span><button class="cl-btn" id="prSet" style="min-height:38px;padding:0 14px">⚙ Settings</button></div>`;
+    p.querySelector('#prX').onclick=()=>PRAYER.closePop(); p.querySelector('#prSet').onclick=()=>{ PRAYER.closePop(); PRAYER.sheet(); }; },
+  closePop(){ ['prPop','prBk'].forEach(i=>{ const e=document.getElementById(i); if(e) e.remove(); }); if(PRAYER._esc){ document.removeEventListener('keydown',PRAYER._esc); PRAYER._esc=null; } },
+  cardInner(){ const S=PRAYER.state(), d=S.n, k=S.nowIn?S.nowIn.k:S.next.k, cf=PRAYER.cfg();
+    return `<div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1;min-width:200px"><div class="k">TODAY · ${esc(['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'][d.getDay()])} ${esc(fmtDate(CALLS.isoOf(d)))}</div><h3>${S.nowIn?PRAYER.NAMES[k]+' now':'Next: '+PRAYER.NAMES[k]}</h3><div class="sb">${S.nowIn?'until '+PRAYER.f12(S.nowIn.until):PRAYER.f12(S.next.t)+'  ·  '+PRAYER.left(S.next.t-S.mins)}${S.next.tomorrow&&!S.nowIn?' (tomorrow)':''}</div></div><div style="text-align:right;font-size:12.5px;color:#cfe0d5">Sunrise ${PRAYER.f12(S.T.sunrise)}<br><button class="cl-btn" data-prcfg style="margin-top:8px;min-height:36px;padding:0 12px;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff">⚙ Settings</button></div></div>
+      <div class="prtiles">${PRAYER.KEYS.map(q=>{ const pass=S.T[q]+PRAYER.len(q,S.dow)<=S.mins, nw=S.nowIn&&S.nowIn.k===q, nx=!S.nowIn&&S.next.k===q&&!S.next.tomorrow; return `<div class="prtile ${nw?'nw':nx?'nx':pass?'ps':''}"><b>${PRAYER.NAMES[q]}</b><span class="tm">${PRAYER.f12(S.T[q])}</span><small>${nw?'now':pass?'✓ passed':nx?'next':''}</small></div>`; }).join('')}</div>
+      ${PRAYER.classStrip(S,false)}<div style="margin-top:12px;font-size:12px;color:#cfe0d5">Worked out on this iPad. No internet needed. ${esc(PRAYER.METHODS[cf.method].n)} · ${cf.asr==='han'?'Hanafi':'Standard'} Asr · ${esc(cf.label)}</div>`; },
+  cardHTML(){ PRAYER.style(); setTimeout(()=>{ const c=document.getElementById('prCard'); if(c) PRAYER.wireCard(c); },0); return `<div class="prcard" id="prCard">${PRAYER.cardInner()}</div>`; },
+  tick(){ try{ PRAYER.paintChip(); const c=document.getElementById('prCard'); if(c){ c.innerHTML=PRAYER.cardInner(); PRAYER.wireCard(c); } if(document.getElementById('prPop')) PRAYER.fillPop(); }catch(e){} },
+  wireCard(c){ const b=c.querySelector('[data-prcfg]'); if(b) b.onclick=()=>PRAYER.sheet(); },
+  parse(str,ref){ const m=String(str||'').trim().match(/^(\d{1,2})(?::(\d{2}))?\s*([ap])?\.?m?\.?$/i); if(!m) return null; let h=+m[1], mi=+(m[2]||0); if(h>23||mi>59) return null;
+    if(m[3]){ const pm=/p/i.test(m[3]); if(h===12) h=pm?12:0; else if(pm&&h<12) h+=12; return h*60+mi; } if(h>12||h===0) return h*60+mi; const c=[(h%12)*60+mi,(h%12)*60+mi+720]; return Math.abs(c[0]-ref)<=Math.abs(c[1]-ref)?c[0]:c[1]; },
+  changed(){ DB.save(); PRAYER._lastKey=''; const el=document.getElementById('prChip'); if(el) el._k=''; PRAYER.tick(); },
+  sheet(){ CALLS.style(); PRAYER.style(); const p=PRAYER.cfg(), o=CALLS.ov(''), sh=o.firstElementChild; sh.style.width='min(900px,100%)'; let edit=false, msg='', pick='fajr';
+    const draw=()=>{ const n=new Date(), T=PRAYER.times(n), R=PRAYER.times(n,true), s=CALLS.cfg().salah, ci='display:flex;align-items:center;gap:8px';
+      sh.innerHTML=`<div style="${ci}"><div style="flex:1"><h3 style="margin:0;font-size:21px">🕌 Prayer times</h3><div style="font-size:13px;color:var(--ink3)">Worked out on this iPad from the date and your location. No internet needed.</div></div><button class="cl-btn" id="prDone" style="min-height:40px">Done</button></div>
+      <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:14px">
+       <div style="flex:1 1 330px;min-width:0">
+        <div class="lab" style="font-size:11px;letter-spacing:.14em;font-weight:700;color:var(--ink3)">LOCATION</div>
+        <div style="border:1px solid var(--line2);border-radius:16px;padding:12px 14px;margin-top:6px"><div style="font-weight:700;font-size:16px">📍 ${esc(p.label)}</div><div style="font-size:12.5px;color:var(--ink3);margin-top:2px">${p.lat.toFixed(2)}° ${p.lat>=0?'N':'S'} · ${Math.abs(p.lon).toFixed(2)}° ${p.lon>=0?'E':'W'} · uses this iPad’s time zone</div>
+         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="cl-btn p" id="prGeo" style="min-height:40px;background:#d9ac54;border-color:#d9ac54;color:#1b3a2c">Use my location</button><button class="cl-btn" id="prType" style="min-height:40px">${edit?'Cancel':'Type it in'}</button></div>
+         ${edit?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input id="prLn" placeholder="Name (e.g. Coon Rapids, MN)" value="${esc(p.label)}" style="flex:1 1 180px;min-height:42px"><input id="prLa" inputmode="decimal" placeholder="Latitude" value="${p.lat}" style="width:110px;min-height:42px"><input id="prLo" inputmode="decimal" placeholder="Longitude" value="${p.lon}" style="width:110px;min-height:42px"><button class="cl-btn p" id="prLs" style="min-height:42px">Save</button></div><div style="font-size:11.5px;color:var(--ink3);margin-top:4px">West longitudes are negative, for example -93.29.</div>`:''}</div>
+        <div style="font-size:11px;letter-spacing:.14em;font-weight:700;color:var(--ink3);margin-top:16px">METHOD</div>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">${Object.keys(PRAYER.METHODS).map(k=>{ const m=PRAYER.METHODS[k], on=p.method===k; return `<button type="button" data-prm="${k}" role="radio" aria-checked="${on}" style="display:flex;align-items:center;gap:10px;text-align:left;min-height:46px;padding:0 12px;border-radius:13px;border:1.5px solid ${on?'var(--green)':'var(--line2)'};background:${on?'color-mix(in srgb,var(--green) 12%,var(--surface))':'var(--surface)'};color:var(--ink);font:inherit;cursor:pointer"><span style="width:16px;height:16px;border-radius:50%;border:2px solid ${on?'var(--green)':'var(--ink3)'};display:flex;align-items:center;justify-content:center;flex:none">${on?'<span style="width:8px;height:8px;border-radius:50%;background:var(--green)"></span>':''}</span><b style="flex:1;font-size:14px">${m.n}</b><span style="font-size:12px;color:var(--ink3)">${m.d}</span></button>`; }).join('')}</div>
+        <div style="font-size:11px;letter-spacing:.14em;font-weight:700;color:var(--ink3);margin-top:16px">ASR</div>
+        <div style="display:flex;gap:8px;margin-top:6px">${[['std','Standard (earlier)'],['han','Hanafi (later)']].map(([k,t])=>`<button type="button" data-pras="${k}" role="radio" aria-checked="${p.asr===k}" style="flex:1;min-height:46px;border-radius:13px;border:1.5px solid ${p.asr===k?'var(--green)':'var(--line2)'};background:${p.asr===k?'color-mix(in srgb,var(--green) 12%,var(--surface))':'var(--surface)'};color:var(--ink);font:inherit;font-weight:${p.asr===k?700:500};cursor:pointer">${t}</button>`).join('')}</div>
+       </div>
+       <div style="flex:1 1 330px;min-width:0">
+        <div style="font-size:11px;letter-spacing:.14em;font-weight:700;color:var(--ink3)">TODAY · ${esc(fmtDate(CALLS.isoOf(n)))}</div>
+        <div style="border:1px solid var(--line2);border-radius:16px;margin-top:6px;padding:2px 14px">${['fajr','sunrise','dhuhr','asr','maghrib','isha'].map((k,i)=>{ const adj=p.adj[k]||0, ad=k!=='sunrise'; return `<div style="${ci};padding:9px 0;${i?'border-top:1px solid var(--line)':''}"><b style="width:76px;font-size:14.5px;font-weight:${ad?700:500};color:${ad?'var(--ink)':'var(--ink3)'}">${PRAYER.NAMES[k]}</b><span style="flex:1"><span style="font-family:var(--serif,Georgia,serif);font-weight:700;font-size:19px">${isNaN(T[k])?'-':PRAYER.f12(T[k])}</span>${adj&&!isNaN(R[k])?`<span style="display:block;font-size:10.5px;color:var(--ink3)">calculated ${PRAYER.f12(R[k])}</span>`:''}</span>${ad?`<button type="button" class="cl-btn" data-pradj="${k}" data-d="-1" aria-label="${PRAYER.NAMES[k]} one minute earlier" style="min-height:38px;width:38px;padding:0;border-radius:50%">−</button><span style="width:38px;text-align:center;font-weight:700;color:${adj?'#8a6410':'var(--ink3)'}">${adj>0?'+':''}${adj}</span><button type="button" class="cl-btn" data-pradj="${k}" data-d="1" aria-label="${PRAYER.NAMES[k]} one minute later" style="min-height:38px;width:38px;padding:0;border-radius:50%">+</button>`:''}</div>`; }).join('')}</div>
+        <div style="font-size:11px;letter-spacing:.14em;font-weight:700;color:var(--ink3);margin-top:16px">MATCH YOUR MASJID</div>
+        <div style="border:1.5px solid #d9ac54;border-radius:16px;padding:12px 14px;margin-top:6px;background:color-mix(in srgb,#d9ac54 8%,var(--surface))"><div style="font-weight:600;font-size:14px">Type your masjid’s time for one prayer</div><div style="font-size:12px;color:var(--ink3);margin-top:2px">The app works out the minutes and applies them to that prayer every day.</div>
+         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center"><select id="prPk" style="min-height:42px">${PRAYER.KEYS.map(k=>`<option value="${k}" ${pick===k?'selected':''}>${PRAYER.NAMES[k]}</option>`).join('')}</select><input id="prTv" placeholder="6:25 AM" inputmode="text" style="width:110px;min-height:42px"><button class="cl-btn p" id="prMatch" style="min-height:42px">Match</button><span id="prMsg" style="font-weight:700;color:var(--green);font-size:13.5px">${esc(msg)}</span></div></div>
+        <div style="font-size:11px;letter-spacing:.14em;font-weight:700;color:var(--ink3);margin-top:16px">BLOCKS ON THE CALL BOARD</div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:13.5px;align-items:center"><label>Each prayer blocks <input type="number" id="prLen" min="1" max="240" inputmode="numeric" value="${s.len||30}" style="width:76px;min-height:42px"> min</label><label>Jumuʿah <input type="number" id="prJum" min="1" max="300" inputmode="numeric" value="${s.jum||90}" style="width:76px;min-height:42px"> min</label></div>
+        <div style="font-size:12px;color:var(--ink3);margin-top:10px;line-height:1.5">Masjids sometimes round their times or use another method, so a few minutes of difference is normal. Match sets a fixed offset for that prayer. Times still move with the seasons.</div>
+       </div></div>`;
+      $('#prDone',sh).onclick=()=>{ CALLS.close(o); if(/^#\/(calls|dashboard)/.test(location.hash)||location.hash===''||location.hash==='#/'){ try{ Router.render(); }catch(e){} } };
+      $$('[data-prm]',sh).forEach(b=>b.onclick=()=>{ p.method=b.dataset.prm; PRAYER.changed(); draw(); });
+      $$('[data-pras]',sh).forEach(b=>b.onclick=()=>{ p.asr=b.dataset.pras; PRAYER.changed(); draw(); });
+      $$('[data-pradj]',sh).forEach(b=>b.onclick=()=>{ const k=b.dataset.pradj, v=Math.max(-60,Math.min(60,(p.adj[k]||0)+(+b.dataset.d))); if(v) p.adj[k]=v; else delete p.adj[k]; PRAYER.changed(); draw(); });
+      $('#prGeo',sh).onclick=()=>{ if(!navigator.geolocation){ toast('This browser cannot share a location. Use Type it in.'); return; } toast('Asking for your location…'); navigator.geolocation.getCurrentPosition(pos=>{ p.lat=Math.round(pos.coords.latitude*1e4)/1e4; p.lon=Math.round(pos.coords.longitude*1e4)/1e4; p.label='My location'; edit=false; PRAYER.changed(); draw(); toast('Location saved.'); },()=>toast('Could not get your location. Allow location access for this app, or use Type it in.'),{enableHighAccuracy:false,timeout:12000,maximumAge:6e5}); };
+      $('#prType',sh).onclick=()=>{ edit=!edit; draw(); };
+      const ls=$('#prLs',sh); if(ls) ls.onclick=()=>{ const la=parseFloat($('#prLa',sh).value), lo=parseFloat($('#prLo',sh).value); if(!(Math.abs(la)<=66)||!(Math.abs(lo)<=180)){ toast('Latitude must be between -66 and 66 and longitude between -180 and 180.'); return; } p.lat=la; p.lon=lo; p.label=($('#prLn',sh).value||'My location').trim()||'My location'; edit=false; PRAYER.changed(); draw(); };
+      $('#prPk',sh).onchange=e=>{ pick=e.target.value; };
+      $('#prMatch',sh).onclick=()=>{ const k=$('#prPk',sh).value; pick=k; const rw=PRAYER.times(new Date(),true)[k], m=PRAYER.parse($('#prTv',sh).value,rw); if(m==null||isNaN(rw)){ msg=''; toast('Type a time like 6:25 AM.'); return; } let d=m-rw; if(Math.abs(d)>60){ toast('That is more than an hour from the calculated time. Check AM and PM.'); return; } if(d) p.adj[k]=d; else delete p.adj[k]; msg=PRAYER.NAMES[k]+' '+(d>0?'+':'')+d+' min'; PRAYER.changed(); draw(); };
+      $('#prLen',sh).onchange=e=>{ s.len=Math.max(1,Math.min(240,+e.target.value||30)); DB.save(); };
+      $('#prJum',sh).onchange=e=>{ s.jum=Math.max(1,Math.min(300,+e.target.value||90)); DB.save(); };
+    }; draw(); }
+};
+setTimeout(()=>{ try{ PRAYER.paintChip(); }catch(e){} },900); setInterval(()=>PRAYER.tick(),15000);
+document.addEventListener('click',e=>{ const c=e.target.closest&&e.target.closest('#prChip'); if(c){ e.preventDefault(); PRAYER.pop(); } });
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) PRAYER.tick(); });
+window.addEventListener('hashchange',()=>setTimeout(()=>{ const c=document.getElementById('prCard'); if(c) PRAYER.wireCard(c); PRAYER.paintChip(); },60));
 const CALLS={
   DOW:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], ORDER:[6,0,1,2,3,4,5], PXM:2, sel:'', tab:'', day:null, _tm:null,
   cfg(){ const st=DB.data.settings; const c=st.calls=st.calls||{}; if(!c.per) c.per=20; if(c.buf==null) c.buf=5; if(!c.slots) c.slots={};
@@ -14432,13 +14570,8 @@ const CALLS={
   restoreLast(v,quiet){ const c=CALLS.cfg(); if(!c.last) return; const have=new Set(CALLS.fams().map(f=>f.key)), added=[]; Object.keys(c.last.slots).forEach(k=>{ if(have.has(k)&&!c.slots[k]){ const o=c.last.slots[k]; c.slots[k]={dow:o.dow,start:o.start}; if(o.per) c.slots[k].per=o.per; added.push(k); } });
     DB.save(); if(quiet){ toast('Copied '+added.length+' call time'+(added.length===1?'':'s')+' from last week',()=>{ added.forEach(k=>delete c.slots[k]); DB.save(); }); return added.length; } toast('Copied '+added.length+' call time'+(added.length===1?'':'s')+' from last week',()=>{ added.forEach(k=>delete c.slots[k]); DB.save(); CALLS.render(v); }); CALLS.render(v); },
   DEFWIN(){ const w={6:['09:00','20:00'],0:['09:00','20:00']}; [1,2,3,4,5].forEach(d=>w[d]=['17:30','21:00']); return w; },
-  /* prayer times for Coon Rapids, MN (ISNA: Fajr and Isha at 15 degrees, standard Asr) - minutes after midnight, local clock */
-  salahTimes(dt){ const lat=45.12, lon=-93.29, r=Math.PI/180, tz=(()=>{ try{ const t=new Date(Date.UTC(dt.getFullYear(),dt.getMonth(),dt.getDate(),18)), P={}; new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(t).forEach(x=>P[x.type]=+x.value); return (Date.UTC(P.year,P.month-1,P.day,P.hour,P.minute)-t.getTime())/36e5; }catch(e){ return -dt.getTimezoneOffset()/60; } })(), fix=(x,n)=>((x%n)+n)%n;
-    const jd=Date.UTC(dt.getFullYear(),dt.getMonth(),dt.getDate())/864e5+2440587.5-lon/360+.5, D=jd-2451545, g=fix(357.529+.98560028*D,360), q=fix(280.459+.98564736*D,360), L=fix(q+1.915*Math.sin(g*r)+.02*Math.sin(2*g*r),360), e=23.439-3.6e-7*D;
-    const RA=fix(Math.atan2(Math.cos(e*r)*Math.sin(L*r),Math.cos(L*r))/r/15,24), dec=Math.asin(Math.sin(e*r)*Math.sin(L*r))/r; let eq=q/15-RA; eq=fix(eq+12,24)-12;
-    const noon=12-eq-lon/15+tz, ang=a=>Math.acos((-Math.sin(a*r)-Math.sin(dec*r)*Math.sin(lat*r))/(Math.cos(dec*r)*Math.cos(lat*r)))/r/15;
-    const asrA=Math.atan(1/(1+Math.tan(Math.abs(lat-dec)*r)))/r, asr=Math.acos((Math.sin(asrA*r)-Math.sin(lat*r)*Math.sin(dec*r))/(Math.cos(lat*r)*Math.cos(dec*r)))/r/15, M=h=>Math.round(h*60);
-    return {fajr:M(noon-ang(15)), sunrise:M(noon-ang(.833)), dhuhr:M(noon)+1, asr:M(noon+asr), maghrib:M(noon+ang(.833))+1, isha:M(noon+ang(15))}; },
+  /* prayer times: worked out on the device by PRAYER (location, method, Asr and minute adjustments come from settings) */
+  salahTimes(dt){ return PRAYER.times(dt); },
   dateFor(dow){ const d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+((dow-d.getDay()+7)%7)); return d; },
   blocksFor(dow){ const c=CALLS.cfg(), out=[], T=CALLS.salahTimes(CALLS.dateFor(dow)), N={fajr:'Fajr',dhuhr:'Dhuhr',asr:'Asr',maghrib:'Maghrib',isha:'Isha'};
     Object.keys(N).forEach(k=>{ if(!c.salah.on[k]||isNaN(T[k])) return; const jum=k==='dhuhr'&&dow===5, len=jum?(c.salah.jum||90):(c.salah.len||30); out.push({a:T[k],b:T[k]+len,label:jum?'Jumuʿah':N[k],icon:'🕌',kind:'salah'}); });
@@ -14456,6 +14589,13 @@ const CALLS={
   parent(f){ return f.members.map(m=>AI2.stuParent(m)).find(Boolean)||''; },
   names(f){ const n=f.members.map(ptFirst); return n.length>1?n.slice(0,-1).join(', ')+' and '+n[n.length-1]:n[0]; },
   daySlots(dow){ const c=CALLS.cfg(), all=CALLS.fams(); return all.filter(f=>c.slots[f.key]&&c.slots[f.key].dow===dow).map(f=>({f,s:c.slots[f.key],a:CALLS.m(c.slots[f.key].start),b:CALLS.m(c.slots[f.key].start)+CALLS.need(f)})).sort((x,y)=>x.a-y.a); },
+  /* build 153: a call that sits on a prayer or blocked time gets a suggested new time. Nothing moves until you tap. */
+  fixFor(f){ const c=CALLS.cfg(), sl=c.slots[f.key]; if(!sl) return null; const d=sl.dow, len=CALLS.need(f), a0=CALLS.m(sl.start), hits=CALLS.hit(d,a0,a0+len); if(!hits.length) return null;
+    const w=c.win[d], end=w?CALLS.m(w[1]):1440, others=CALLS.daySlots(d).filter(x=>x.f.key!==f.key), buf=c.buf||0, top=Math.max.apply(null,hits.map(k=>k.b));
+    for(let m=Math.ceil(top/5)*5; m+len<=end; m+=5){ if(CALLS.hit(d,m,m+len).length) continue; if(others.some(o=>o.a<m+len+buf&&m-buf<o.b)) continue; return {m,hit:hits.find(k=>k.b===top)||hits[0]}; }
+    return {m:null,hit:hits[0]}; },
+  clashHTML(){ const c=CALLS.cfg(), out=[]; CALLS.fams().forEach(f=>{ if(!c.slots[f.key]) return; const x=CALLS.fixFor(f); if(x) out.push({f,x}); }); if(!out.length) return '';
+    return `<div class="no-print" style="margin:10px 0;display:flex;flex-direction:column;gap:8px">${out.slice(0,4).map(({f,x})=>`<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:14px;border:1.5px solid color-mix(in srgb,var(--bad) 55%,transparent);background:color-mix(in srgb,var(--bad) 8%,var(--surface))"><span style="flex:1;min-width:220px;font-size:14px"><b style="color:var(--bad)">${esc(CALLS.DOW[c.slots[f.key].dow])} ${esc(CALLS.t12(CALLS.m(c.slots[f.key].start)))}:</b> the <bdi dir="auto">${esc(f.label)}</bdi> call overlaps ${esc(x.hit.label)} (${esc(CALLS.t12(x.hit.a))} to ${esc(CALLS.t12(x.hit.b))}).${x.m==null?' No free time was found after it on that day.':''}</span>${x.m!=null?`<button class="cl-btn p" data-clfix="${esc(f.key)}" data-m="${x.m}" style="min-height:40px">Move to ${esc(fmtTime(CALLS.hm(x.m)))}</button>`:''}</div>`).join('')}${out.length>4?`<div style="font-size:12.5px;color:var(--ink3)">and ${out.length-4} more on the board</div>`:''}</div>`; },
   overlap(dow,key){ const L=CALLS.daySlots(dow); const me=L.find(x=>x.f.key===key); return me? (L.some(o=>o!==me&&o.a<me.b&&me.a<o.b)||CALLS.hit(dow,me.a,me.b).length>0) : false; },
   style(){ if(document.getElementById('cl-style')) return; const st=document.createElement('style'); st.id='cl-style'; st.textContent=`
   .cl-tabs{display:inline-flex;background:var(--surface2);border-radius:14px;padding:4px;gap:2px}.cl-tabs button{border:0;background:transparent;padding:9px 18px;border-radius:11px;font-weight:700;font-size:13px;color:var(--ink3);cursor:pointer;min-height:40px}.cl-tabs button.on{background:var(--green);color:#fff}
@@ -14486,7 +14626,7 @@ const CALLS={
     v.innerHTML=`<div class="ptl-h no-print"><h2>📞 Call schedule</h2><span class="sub">A time to call each family and hear the Qurʼān pass · ${c.per} min per student</span></div>
       <div class="cl-bar"><span class="cl-tabs" role="tablist"><button data-cltab="tonight" class="${CALLS.tab==='tonight'?'on':''}">Calls</button><button data-cltab="week" class="${CALLS.tab==='week'?'on':''}">Week board</button><button data-cltab="confirm" class="${CALLS.tab==='confirm'?'on':''}">Confirm</button><button data-cltab="report" class="${CALLS.tab==='report'?'on':''}">Reports</button></span>
       <span style="margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap"><button class="cl-btn p" id="clPlan">🗓 Plan weekend</button><button class="cl-btn" id="clShareBtn">↗ Share</button><button class="cl-btn" id="clSet">⚙ Hours & minutes</button>${CALLS.lastCount()?`<button class="cl-btn" id="clCopy">↺ Copy last week (${CALLS.lastCount()})</button>`:''}${CALLS.tab==='week'?'<button class="cl-btn p" id="clAuto">✨ Auto-fill</button>':''}</span></div>
-      ${CALLS.tab==='week'?CALLS.weekHTML():CALLS.tab==='confirm'?CALLS.confirmHTML():CALLS.tab==='report'?CALLS.reportHTML():CALLS.dayHTML()}`;
+      ${CALLS.tab==='week'?CALLS.clashHTML()+CALLS.weekHTML():CALLS.tab==='confirm'?CALLS.confirmHTML():CALLS.tab==='report'?CALLS.reportHTML():CALLS.dayHTML()}`;
     CALLS.wire(v); },
   weekHTML(){ const c=CALLS.cfg(), fams=CALLS.fams(), P=CALLS.PXM;
     const days=CALLS.ORDER.filter(d=>c.win[d]||fams.some(f=>c.slots[f.key]&&c.slots[f.key].dow===d));
@@ -14531,6 +14671,7 @@ const CALLS={
     nset('[data-cltold]','told'); nset('[data-clconf]','conf'); nset('[data-clrst]','none');
     $$('[data-clsms]',v).forEach(a=>a.addEventListener('click',()=>{ const f=CALLS.fams().find(x=>x.key===a.dataset.clsms); if(!f) return; const k=CALLS.nst(f).k; if(k==='none'||k==='chg'){ CALLS.setN(f,'told'); setTimeout(()=>keepY(()=>CALLS.render(v)),700); } }));
     $$('[data-climg]',v).forEach(b=>b.onclick=()=>CALLS.imgSheet(b.dataset.climg,v));
+    $$('[data-clfix]',v).forEach(b=>b.onclick=()=>{ const f=CALLS.fams().find(x=>x.key===b.dataset.clfix), c=CALLS.cfg(), sl=f&&c.slots[f.key], m=+b.dataset.m; if(!sl||isNaN(m)) return; sl.start=CALLS.hm(m); DB.save(); toast('Moved to '+fmtTime(CALLS.hm(m))+'.'); keepY(()=>CALLS.render(v)); });
     $$('[data-cllog]',v).forEach(b=>b.onclick=()=>CALLS.logOne(b.dataset.cllog,()=>keepY(()=>CALLS.render(v))));
     $$('[data-clsel]',v).forEach(b=>b.onclick=()=>{ CALLS.sel=CALLS.sel===b.dataset.clsel?'':b.dataset.clsel; CALLS.render(v); });
     $$('[data-cldfill]',v).forEach(b=>b.onclick=e=>{ e.stopPropagation(); CALLS.sel=''; CALLS.autofill(v,+b.dataset.cldfill); });
@@ -14862,7 +15003,8 @@ const CALLS={
       <div style="margin-top:18px;font-weight:700;font-size:13px">🕌 Prayer times (kept empty)</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${PR.map(([k,n])=>`<button class="cl-btn ${S.salah.on[k]?'p':''}" data-clsal="${k}" aria-pressed="${!!S.salah.on[k]}" style="min-height:40px;padding:0 14px">${n}</button>`).join('')}</div>
       <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:13px"><label>Block each prayer for <input type="number" id="clSalLen" min="1" max="240" inputmode="numeric" value="${S.salah.len}" style="width:80px;min-height:44px"> min</label><label>Jumuʿah (Friday) <input type="number" id="clJum" min="1" max="300" inputmode="numeric" value="${S.salah.jum}" style="width:80px;min-height:44px"> min</label></div>
-      <div style="font-size:12px;color:var(--ink3);margin-top:8px;line-height:1.5">Today: ${lab}. Worked out for Coon Rapids (ISNA method) and updated every day, so the blocks move with the seasons. Each block starts at the adhan.</div>
+      <div style="font-size:12px;color:var(--ink3);margin-top:8px;line-height:1.5">Today: ${lab}. Worked out on this iPad for ${esc(PRAYER.cfg().label)} (${esc(PRAYER.METHODS[PRAYER.cfg().method].n)}) and updated every day, so the blocks move with the seasons. Each block starts at the adhan.</div>
+      <button class="cl-btn" id="clPrOpen" type="button" style="margin-top:8px">🕌 Prayer times: location, method, minutes…</button>
       <div style="margin-top:18px;font-weight:700;font-size:13px">Other blocked times (work, family, errands)</div>
       <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px">${S.blocks.map((b,i)=>`<div style="border:1px solid var(--line);border-radius:14px;padding:10px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="text" data-clbl="${i}" value="${esc(b.label||'')}" placeholder="Name, e.g. Work" style="flex:1;min-width:120px;min-height:40px"><input type="time" step="60" data-clba="${i}" value="${b.start}"> <span>to</span> <input type="time" step="60" data-clbz="${i}" value="${b.end}"><button class="cl-btn" data-clbx="${i}" aria-label="Remove ${esc(b.label||'blocked time')}" style="min-height:40px;padding:0 12px;color:var(--bad)">✕</button></div>
         <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px">${CALLS.ORDER.map(d=>{ const on=(b.days||[]).includes(d); return `<button class="cl-btn ${on?'p':''}" data-clbd="${i}:${d}" aria-pressed="${on}" style="min-height:36px;padding:0 10px;font-size:12.5px">${CALLS.DOW[d].slice(0,3)}</button>`; }).join('')}</div></div>`).join('')||'<div style="font-size:13px;color:var(--ink3)">None yet.</div>'}</div>
@@ -14871,6 +15013,7 @@ const CALLS={
       $$('[data-clper]',sh).forEach(b=>b.onclick=()=>{ grab(); S.per=+b.dataset.clper; draw(); });
       $$('[data-clwon]',sh).forEach(cb=>cb.onchange=()=>{ const d=cb.dataset.clwon; $(`[data-clw0="${d}"]`,sh).disabled=$(`[data-clw1="${d}"]`,sh).disabled=!cb.checked; });
       $$('[data-clq]',sh).forEach(b=>b.onclick=()=>{ grab(); const D=CALLS.DEFWIN(); S.win=b.dataset.clq==='we'?{6:D[6],0:D[0]}:D; draw(); });
+      { const po=$('#clPrOpen',sh); if(po) po.onclick=()=>PRAYER.sheet(); }
       $$('[data-clsal]',sh).forEach(b=>b.onclick=()=>{ grab(); const k=b.dataset.clsal; S.salah.on[k]=S.salah.on[k]?0:1; draw(); });
       $$('[data-clbd]',sh).forEach(b=>b.onclick=()=>{ grab(); const [i,d]=b.dataset.clbd.split(':').map(Number), bl=S.blocks[i], k=(bl.days||[]).indexOf(d); bl.days=bl.days||[]; if(k<0) bl.days.push(d); else bl.days.splice(k,1); draw(); });
       $$('[data-clbx]',sh).forEach(b=>b.onclick=()=>{ grab(); S.blocks.splice(+b.dataset.clbx,1); draw(); });
