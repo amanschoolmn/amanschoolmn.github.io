@@ -1363,7 +1363,7 @@ a,button,input,select,textarea,[data-go],label{touch-action:manipulation;-webkit
       <h1>AMAN Central<span class="ar">المدرسة النورية</span></h1>
     </div>
     <nav class="nav" id="nav"></nav>
-    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 149<span id="foot-count" hidden>0</span></div>
+    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 150<span id="foot-count" hidden>0</span></div>
   </aside>
   <nav id="tabbar" aria-label="Quick navigation"><a href="#/dashboard" data-tb="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>Home</a><a href="#/students" data-tb="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.5-6 7-6s6.2 2 7 6"/></svg>Students</a><a href="#" data-tb="classmode" id="tbClass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></svg>Class Mode</a><a href="#/posupdate" data-tb="posupdate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>Quick update</a><a href="#" data-tb="more" id="tbMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</a></nav>
 
@@ -17623,6 +17623,44 @@ const AX2_CSS=`
 .axd-res b{font-family:var(--f-display);font-size:18px}.axd-res span{font-size:13px;opacity:.85}
 .axd-res .btn-p{background:var(--gold-bright,#d4a84b);color:var(--axg);border-color:transparent;font-weight:700}
 .axd .ax-card[style*="--fc"]{border-top:6px solid var(--fc)}
+
+.ax .ax-fam{align-items:flex-start;padding:14px 14px}
+.ax .ax-fam .fb{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+.ax .ax-fam .nm{font-family:var(--f-display);font-size:18px;line-height:1.2}
+.ax .ax-fam .kcs{display:flex;flex-wrap:wrap;gap:6px}
+.ax .ax-fam .kc{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 11px;border-radius:999px;background:var(--surface);border:1.3px solid color-mix(in srgb,var(--fc,var(--line2)) 55%,transparent);font-style:normal;line-height:1.2}
+.ax .ax-fam .kc b{font-size:13.5px;font-weight:700;color:var(--ink)}
+.ax .ax-fam .kc em{font:700 11px var(--f-ui);font-style:normal;background:var(--fc,var(--ink3));color:#fff;border-radius:999px;min-width:20px;height:20px;padding:0 5px;display:inline-grid;place-items:center}
+.ax .ax-fam .kc.more{background:transparent;color:var(--ink2);font-weight:700;font-size:12.5px}
+.ax .ax-fam .fm{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
+.ax .ax-fam .ln{font-size:13px;color:var(--ink2)}
+.ax-gh-b{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;font:inherit;cursor:pointer;text-align:left;padding:14px 16px 8px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);font-weight:700;min-height:44px}
+.ax-gh-b i{font-style:normal;width:16px;color:var(--ink3)}
+.ax-gh-b em{font-style:normal;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:1px 9px;letter-spacing:0;font-size:12px}
+.ax-gh-b small{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:none;letter-spacing:0;font-weight:500;font-size:12.5px;color:var(--ink3)}
+.ax-gh-b:hover{color:var(--ink)}
+.ax-gh-b.col{border-top:1px dashed var(--line2);margin-top:6px}
+.kc2{border-radius:20px;overflow:hidden;background:var(--ft,var(--surface2));border:1.5px solid var(--fc,var(--line));box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.kc2-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;background:var(--fc,var(--axg));color:#fff}
+.kc2-h>i{flex:0 0 46px;height:46px;border-radius:50%;background:#fff;color:var(--fc,var(--axg));display:grid;place-items:center;font:700 21px var(--f-display);font-style:normal}
+.kc2-h b{font-family:var(--f-display);font-size:20px;display:block;line-height:1.2}
+.kc2-ch{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
+.kc2-ch span{background:rgba(255,255,255,.22);border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:600}
+.kc2-hl{font-size:12.5px;font-weight:700;background:rgba(255,255,255,.92);color:var(--ok);border-radius:999px;padding:4px 12px}
+.kc2-hl.bad{color:var(--bad)}
+.kc2-b{padding:14px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.kc2-pr{font:700 12.5px var(--f-ui);letter-spacing:.04em;color:var(--fc,var(--ink2))}
+.kc2-t{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kc2-t>div{background:var(--surface);border-radius:14px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--fc,var(--line)) 22%,var(--line))}
+.kc2-t small,.kc2-n small{display:block;font:700 10.5px var(--f-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:3px}
+.kc2-t b{font-size:15px;line-height:1.3}
+.kc2-n{background:var(--surface);border-radius:14px;padding:10px 12px;font-size:14px;border-left:4px solid var(--fc,var(--line2))}
+.kc2-n.bad{border-left-color:var(--bad);color:var(--bad)}
+@media (min-width:1100px) and (min-height:600px){
+  .ax-split{align-items:flex-start}
+  .ax-detail{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto;overscroll-behavior:contain}
+}
+.ax-detail{scroll-margin-top:76px}
 `;
 
 const Admissions = {
@@ -17808,10 +17846,17 @@ const Admissions = {
            <div style="font-size:13px;color:var(--ink2);margin-top:2px">${esc(u.studentNames||'(students not listed)')}</div></div>
          <div style="display:flex;gap:6px;flex-shrink:0"><button class="btn btn-p btn-sm" data-match-unmatched="${i}">Match to applicant</button><button class="btn btn-ghost btn-sm" data-dismiss-unmatched="${i}">Dismiss</button></div></div>`).join('')}</div></details>`:'';
 
-    const listRows=(()=>{ let prev='',h=''; shown.forEach(g=>{ if(g.stage!==prev){ prev=g.stage; const n=shown.filter(x=>x.stage===g.stage).length; h+=`<div class="ax-gh">${esc(LABEL[g.stage])} · ${n}</div>`; }
-      const t=rowTag(g), a=g.a, on=selG&&g.id===selG.id, hf=admHealthText(a);
+    const admCol=(DB.data.settings.admCol=DB.data.settings.admCol||{});
+    const colDefault={notfit:true,noresponse:true};
+    const isCol=(st)=>{ if(find) return false; if(selG&&selG.stage===st) return false; return admCol[st]==null?!!colDefault[st]:!!admCol[st]; };
+    const listRows=(()=>{ let prev='',h=''; shown.forEach(g=>{ if(g.stage!==prev){ prev=g.stage; const fam=shown.filter(x=>x.stage===g.stage), n=fam.length, col=isCol(g.stage), canCol=!!(colDefault[g.stage]||g.stage==='enrolled');
+        if(canCol||col) h+=`<button type="button" class="ax-gh ax-gh-b${col?' col':''}" data-axcol="${g.stage}" aria-expanded="${!col}"><i>${col?'▸':'▾'}</i><span>${esc(LABEL[g.stage])}</span><em>${n}</em>${col?`<small dir="auto">${esc(fam.map(x=>x.title).join(' · '))}</small>`:''}</button>`;
+        else h+=`<div class="ax-gh">${esc(LABEL[g.stage])} · ${n}</div>`; }
+      if(isCol(g.stage)) return;
+      const t=rowTag(g), a=g.a, on=selG&&g.id===selG.id, hf=admHealthText(a), multi=g.m.length>1;
+      const chips=g.m.slice(0,6).map(k=>{ const fn=admFirstName(k.studentName); return `<i class="kc"><b dir="auto">${esc(fn)}</b>${multi&&k.studentAge?`<em>${esc(k.studentAge)}</em>`:''}</i>`; }).join('')+(g.m.length>6?`<i class="kc more">+${g.m.length-6}</i>`:'');
       h+=`<button type="button" class="ax-fam${on?' on':''}" data-axsel="${g.id}" aria-pressed="${on}" style="${admFamStyle(a.appId||a.id)}"><div class="adm-avatar" data-phase="${admPhaseKey(a)}">${esc(((a.studentName||'?').trim().charAt(0)||'?').toUpperCase())}</div>
-        <span style="flex:1;min-width:0"><span class="nm" dir="auto">${esc(g.title)}</span><span class="ln">${esc(g.kids)} · ${esc(rowLine(g))}${hf?' · ⚕':''}</span></span>${t[0]?`<span class="tag ${tcls[t[1]]}">${esc(t[0])}</span>`:''}</button>`; });
+        <span class="fb"><span class="nm" dir="auto">${esc(g.title)}</span><span class="kcs">${chips}</span><span class="fm"><span class="ln">${esc(rowLine(g))}${hf?' · ⚕':''}</span>${t[0]?`<span class="tag ${tcls[t[1]]}">${esc(t[0])}</span>`:''}</span></span></button>`; });
       return h||`<div class="ax-sub" style="padding:16px">${find?'No one matches that search.':'Nothing needs action. Switch to All to see every family.'}</div>`; })();
 
     const listPane=`<section class="ax-card ax-listpane ax-only-list" style="padding:12px 0 8px">
@@ -17904,11 +17949,10 @@ const Admissions = {
       } else if(tab()==='det'){
         const F=[['Parent / guardian',a.parentName],['Phone',a.parentPhone],['Email',a.parentEmail],['Contact preference',a.contactPref],['Home address',a.address],['Heard about us',a.heard],['Authorized pickup',a.pickup],['Emergency contact',a.emergency]];
         body=`<div><div class="ax-lab" style="margin-bottom:8px">Parent and contact</div><div class="ax-grid">${F.map(([k,val])=>`<div><small>${esc(k)}</small><span dir="auto">${val?esc(val):'—'}</span></div>`).join('')}</div></div>
-          <div><div class="ax-lab" style="margin-bottom:8px">Children applying</div><div style="display:flex;flex-direction:column;gap:10px">${g.m.map(k=>{ const h=admHealthText(k);
-            return `<div class="ax-kid"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><b dir="auto" style="font-size:17px;flex:1;min-width:0">${esc(k.studentName)}</b><span class="tag ${h?'tag-red':'tag-green'}">${h?'Health or allergy note':'No health notes'}</span></div>
-            <div class="ax-sub">${esc([k.studentAge?k.studentAge+' yrs':'',k.studentGender||'',k.studentGrade||'',k.program||''].filter(Boolean).join(' · '))}</div>
-            <div class="f4"><div><small>Reads Qur’an</small><b>${esc(k.quranLevel||'—')}</b></div><div><small>Memorized</small><b>${esc(k.hifz&&!/^[—-]$/.test(k.hifz)?k.hifz:'—')}</b></div><div><small>Arabic</small><b>${esc(k.arabicLevel||'—')}</b></div><div><small>Previous school</small><b>${esc(k.prevSchool||'—')}</b></div></div>
-            ${h?`<div class="ax-sub" style="color:var(--bad)">${esc(h)}</div>`:''}${k.goals?`<div class="ax-sub"><b>Goals:</b> ${esc(k.goals)}</div>`:''}${k.learning?`<div class="ax-sub"><b>Learning needs:</b> ${esc(k.learning)}</div>`:''}</div>`; }).join('')}</div></div>
+          <div><div class="ax-lab" style="margin-bottom:8px">Children applying</div><div style="display:flex;flex-direction:column;gap:10px">${g.m.map(k=>{ const h=admHealthText(k), fn=admFirstName(k.studentName), val=x=>x&&!/^[—-]$/.test(x)?esc(x):'—';
+            return `<div class="kc2"><div class="kc2-h"><i>${esc((fn.charAt(0)||'?').toUpperCase())}</i><div style="flex:1;min-width:0"><b dir="auto">${esc(k.studentName)}</b><div class="kc2-ch">${[k.studentAge?k.studentAge+' yrs':'',k.studentGender||'',k.studentGrade||''].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('')}</div></div><span class="kc2-hl${h?' bad':''}">${h?'⚕ Health or allergy note':'No health notes'}</span></div>
+            <div class="kc2-b">${k.program?`<div class="kc2-pr">${esc(k.program)}</div>`:''}<div class="kc2-t"><div><small>Reads Qur’an</small><b>${val(k.quranLevel)}</b></div><div><small>Memorized</small><b>${val(k.hifz)}</b></div><div><small>Arabic</small><b>${val(k.arabicLevel)}</b></div><div><small>Previous school</small><b>${val(k.prevSchool)}</b></div></div>
+            ${h?`<div class="kc2-n bad"><small>Health</small>${esc(h)}</div>`:''}${k.goals?`<div class="kc2-n"><small>Goals</small>${esc(k.goals)}</div>`:''}${k.learning?`<div class="kc2-n"><small>Learning needs</small>${esc(k.learning)}</div>`:''}</div></div>`; }).join('')}</div></div>
           <div class="ax-sub">${a.waiverAgreed||a.mediaAgreed?esc('Waiver: '+(a.waiverAgreed||'—')+' · Media consent: '+(a.mediaAgreed||'—')+(a.signedBy?' · signed by '+a.signedBy+(a.signedDate?', '+a.signedDate:''):'')):''}</div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${admLetterBtns(a)}<button class="btn btn-o btn-sm" data-go="#/admissions/${a.id}">Open full profile</button></div>`;
       } else {
@@ -17938,8 +17982,12 @@ const Admissions = {
     // ---------- wiring ----------
     const select=id=>{ { const gg=groups.find(x=>x.id===id); if(gg&&gg.m.some(m=>m.autoWl)){ gg.m.forEach(m=>{ m.autoWl=false; }); DB.save(); } } Admissions._sel=id; Admissions._selPinned=true; Admissions._scr='detail'; root.dataset.scr='detail';
       $$('.ax-fam',v).forEach(b=>{ const on=b.dataset.axsel===id; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
-      drawDetail(); window.scrollTo(0,0); };
+      drawDetail();
+      if(det) det.scrollTop=0;
+      if(window.innerWidth<=820){ window.scrollTo(0,0); }
+      else { const lp=$('.ax-listpane',v); if(lp&&det){ const lr=lp.getBoundingClientRect(), dr=det.getBoundingClientRect(); if(dr.left<lr.right-4){ const top=det.getBoundingClientRect().top; if(top<70||top>window.innerHeight*0.6) window.scrollTo({top:window.scrollY+top-76,behavior:'smooth'}); } } } };
     $$('[data-axsel]',v).forEach(b=>b.onclick=()=>select(b.dataset.axsel));
+    $$('[data-axcol]',v).forEach(b=>b.onclick=()=>{ const st=b.dataset.axcol; admCol[st]=!(admCol[st]==null?!!colDefault[st]:admCol[st]); DB.save(); Router.render(); });
     $$('[data-axgo]',v).forEach(b=>b.onclick=()=>{ Admissions._tab=b.dataset.axtabgo||'det'; select(b.dataset.axgo); });
     $$('[data-axf]',v).forEach(b=>b.onclick=()=>{ Admissions._axf=b.dataset.axf; Admissions._selPinned=false; Router.render(); });
     $$('[data-axplan]',v).forEach(b=>b.onclick=()=>{ const m=b.dataset.axplan;
