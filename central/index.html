@@ -1363,7 +1363,7 @@ a,button,input,select,textarea,[data-go],label{touch-action:manipulation;-webkit
       <h1>AMAN Central<span class="ar">المدرسة النورية</span></h1>
     </div>
     <nav class="nav" id="nav"></nav>
-    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 151<span id="foot-count" hidden>0</span></div>
+    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 152<span id="foot-count" hidden>0</span></div>
   </aside>
   <nav id="tabbar" aria-label="Quick navigation"><a href="#/dashboard" data-tb="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>Home</a><a href="#/students" data-tb="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.5-6 7-6s6.2 2 7 6"/></svg>Students</a><a href="#" data-tb="classmode" id="tbClass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></svg>Class Mode</a><a href="#/posupdate" data-tb="posupdate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>Quick update</a><a href="#" data-tb="more" id="tbMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</a></nav>
 
@@ -14530,6 +14530,7 @@ const CALLS={
     const nset=(sel,k)=>$$(sel,v).forEach(b=>b.onclick=()=>{ const key=b.dataset[sel.slice(6,-1)]; const f=CALLS.fams().find(x=>x.key===key); if(!f) return; const undo=CALLS.setN(f,k); toast(f.label+': '+({none:'back to not told',told:'marked as told',conf:'confirmed'})[k],()=>{ undo(); keepY(()=>CALLS.render(v)); }); keepY(()=>CALLS.render(v)); });
     nset('[data-cltold]','told'); nset('[data-clconf]','conf'); nset('[data-clrst]','none');
     $$('[data-clsms]',v).forEach(a=>a.addEventListener('click',()=>{ const f=CALLS.fams().find(x=>x.key===a.dataset.clsms); if(!f) return; const k=CALLS.nst(f).k; if(k==='none'||k==='chg'){ CALLS.setN(f,'told'); setTimeout(()=>keepY(()=>CALLS.render(v)),700); } }));
+    $$('[data-climg]',v).forEach(b=>b.onclick=()=>CALLS.imgSheet(b.dataset.climg,v));
     $$('[data-cllog]',v).forEach(b=>b.onclick=()=>CALLS.logOne(b.dataset.cllog,()=>keepY(()=>CALLS.render(v))));
     $$('[data-clsel]',v).forEach(b=>b.onclick=()=>{ CALLS.sel=CALLS.sel===b.dataset.clsel?'':b.dataset.clsel; CALLS.render(v); });
     $$('[data-cldfill]',v).forEach(b=>b.onclick=e=>{ e.stopPropagation(); CALLS.sel=''; CALLS.autofill(v,+b.dataset.cldfill); });
@@ -14561,8 +14562,8 @@ const CALLS={
     const un=CALLS.fams().filter(f=>!c.slots[f.key]).length, tot=all.length, pct=tot?Math.round(G.conf.length/tot*100):0;
     const row=(f)=>{ const sl=c.slots[f.key], fc=famColor(f.key), k=CALLS.nst(f).k, ph=CALLS.phone(f), sm=CALLS.sms(f,CALLS.remindText(f,sl));
       const act=k==='conf'?`<button type="button" class="cl-btn" data-clrst="${esc(f.key)}">Undo</button>`
-        :k==='told'?`<button type="button" class="cl-btn p" data-clconf="${esc(f.key)}">✓ Confirmed</button>${sm?`<a class="cl-btn" data-clsms="${esc(f.key)}" data-keep="1" href="${esc(sm)}">💬 Nudge</a>`:''}<button type="button" class="cl-btn" data-clrst="${esc(f.key)}">Undo</button>`
-        :`${sm?`<a class="cl-btn p" data-clsms="${esc(f.key)}" href="${esc(sm)}">💬 Send time</a>`:''}<button type="button" class="cl-btn" data-cltold="${esc(f.key)}">${sm?'Mark told':'Mark as told'}</button>`;
+        :k==='told'?`<button type="button" class="cl-btn p" data-clconf="${esc(f.key)}">✓ Confirmed</button>${sm?`<a class="cl-btn" data-clsms="${esc(f.key)}" data-keep="1" href="${esc(sm)}">💬 Nudge</a>`:''}<button type="button" class="cl-btn" data-climg="${esc(f.key)}" style="background:#d9ac54;border-color:#d9ac54;color:#1b3a2c;font-weight:700">🖼 Send as image</button><button type="button" class="cl-btn" data-clrst="${esc(f.key)}">Undo</button>`
+        :`${sm?`<a class="cl-btn p" data-clsms="${esc(f.key)}" href="${esc(sm)}">💬 Send time</a>`:''}<button type="button" class="cl-btn" data-climg="${esc(f.key)}" style="background:#d9ac54;border-color:#d9ac54;color:#1b3a2c;font-weight:700">🖼 Send as image</button><button type="button" class="cl-btn" data-cltold="${esc(f.key)}">${sm?'Mark told':'Mark as told'}</button>`;
       return `<div class="cl-row" style="--fc:${fc.c}"><div style="flex:none;width:92px"><div style="font-weight:700;font-size:13px">${CALLS.DOW[sl.dow].slice(0,3)}</div><div style="font-family:var(--f-display);font-weight:700;font-size:16px">${CALLS.t12(CALLS.m(sl.start))}</div></div>
         <div style="flex:1;min-width:0"><div style="font-size:20px;line-height:1.25" dir="auto"><bdi>${esc(f.label)}</bdi></div><div dir="ltr" style="font-size:12.5px;color:var(--ink3);margin-top:2px">${esc(CALLS.names(f))}${k==='chg'?' · <b style="color:#a1341f">time changed since you told them</b>':''}${ph?'':' · no phone on file'}</div></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${act}</div></div>`; };
@@ -14584,7 +14585,7 @@ const CALLS={
     else if(nm>=nx.a&&nm<nx.b){ big='Now'; sub='Scheduled '+CALLS.t12(nx.a)+' – '+CALLS.t12(nx.b); soon=true; }
     else if(nm>=nx.b){ big='Not called yet'; sub='Was scheduled '+CALLS.t12(nx.a); soon=true; }
     else { const h=Math.floor(diff/60), mi=diff%60; big='in '+(h?h+' h '+(mi?mi+' min':''):mi+' min'); sub='at '+CALLS.t12(nx.a)+' · '+CALLS.need(f)+' min'; soon=diff<=15; }
-    const txt=`As-salāmu ʿalaykum${par?' '+par:''}, this is Ustath Nur. We’ll be calling in a few minutes for ${CALLS.names(f)}. Please have the students ready with their Qurʼān.`, sm=CALLS.sms(f,txt);
+    const txt=`As-salāmu ʿalaykum${par?' '+par:''}, this is Ustath Nuradin. We’ll be calling in a few minutes for ${CALLS.names(f)}. Please have the students ready with their Qurʼān.`, sm=CALLS.sms(f,txt);
     const todayRows=mode==='today'?L.map(x=>{ const fc2=famColor(x.f.key), n=x.f.members.filter(m=>(m.callLog||[]).some(e=>e.date===tdy)).length, tot=x.f.members.length, isN=x===nx, dn=n===tot;
       const st=dn?`<span style="color:#2f7d4f;font-weight:700">✓ Called</span>`:n?`<span style="color:#8a5a00;font-weight:700">${n} of ${tot} called</span>`:(isN?'<b style="color:var(--green)">Next</b>':''); const ns=CALLS.nst(x.f).k;
       return `<div ${dn?'':`data-ncgo="${esc(x.f.key)}" role="button" tabindex="0"`} style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;border:1px solid var(--line);border-inline-start:6px solid ${fc2.c};background:var(--surface);${dn?'opacity:.6;':'cursor:pointer;'}min-height:48px"><span style="flex:none;width:64px;font-weight:700;font-size:14px">${CALLS.t12(x.a)}</span><span style="flex:1;min-width:0;font-size:17px" dir="auto"><bdi>${esc(x.f.label)}</bdi> <span dir="ltr" style="font-size:12px;color:var(--ink3)">· ${tot} ${tot>1?'students':'student'}</span></span><span style="font-size:12.5px">${st}</span>${ns==='conf'?'<span title="Confirmed" style="color:#2f7d4f">✓</span>':ns==='told'?'<span title="Told, waiting" style="color:#8a5a00">…</span>':''}</div>`; }).join(''):'';
@@ -14611,7 +14612,7 @@ const CALLS={
   repFrom(){ const d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()-((d.getDay()-6+7)%7)); return CALLS.isoOf(d); },
   repRange(){ const r=CALLS.rep=CALLS.rep||{}; if(!r.from) r.from=CALLS.repFrom(); r.to=CALL_TODAY(); return r; },
   reportText(f,from,to,goal){ const par=CALLS.parent(f), c=CALLS.cfg(), sl=c.slots[f.key], W={DONE:'done',INC:'incomplete',EXC:'excused'};
-    const L=['As-salāmu ʿalaykum'+(par?' '+par:'')+', here is this week’s update from Ustath Nur.',''];
+    const L=['As-salāmu ʿalaykum'+(par?' '+par:'')+', here is this week’s update from Ustath Nuradin.',''];
     f.members.forEach(m=>{ const w=CALLS.weekData(m,from,to), n=ptFirst(m); let s;
       if(w.res==='pass') s=n+' passed'+(w.passes>1?' ('+w.passes+' times)':'')+'. Now at '+w.pos+'.';
       else if(w.res==='redo') s=n+' needs to repeat this week’s portion. Still at '+w.pos+'.';
@@ -14621,7 +14622,7 @@ const CALLS={
       L.push('• '+s); });
     if(goal) L.push('','Goal for next week: '+goal);
     if(sl&&sl.d&&sl.d>=CALL_TODAY()) L.push('','Next call: '+CALLS.DOW[sl.dow]+' at '+CALLS.t12(CALLS.m(sl.start))+'.');
-    L.push('','Jazākum Allāhu khayran. — Ustath Nur'); return L.join('\n'); },
+    L.push('','Jazākum Allāhu khayran. — Ustath Nuradin'); return L.join('\n'); },
   async reportCanvas(f,from,to,goal){ const W=1080, M=36, fc=famColor(f.key), ms=f.members;
     try{ await (typeof AMAN_ASSETS_READY!=='undefined'?AMAN_ASSETS_READY:null); }catch(e){} const logo=await CALLS.loadImg((typeof AMAN_ASSET!=='undefined')&&(AMAN_ASSET.crest||AMAN_ASSET.badge||AMAN_ASSET.certLogo));
     try{ await Promise.all(['700 30px "Playfair Display"','400 40px Amiri','700 24px Inter'].map(x=>document.fonts.load(x))); }catch(e){}
@@ -14745,8 +14746,98 @@ const CALLS={
       $('#plBoard',sh).onclick=()=>{ CALLS.tab='week'; CALLS.close(o); location.hash==='#/calls'?CALLS.render(v):(location.hash='#/calls'); };
       const sd=$('#plSend',sh); if(sd) sd.onclick=()=>{ CALLS.close(o); CALLS.sendQueue(v,()=>CALLS.plan(v,after)); }; };
     draw(); },
+  /* ================= build 152: send the call time as a picture ================= */
+  async timeCard(f,opt){
+    opt=opt||{}; const cf=CALLS.cfg(), sl=cf.slots[f.key]; if(!sl) return null;
+    const box=opt.box!==false, fam=opt.fam!==false, W=540, H=box?870:794;
+    try{ await Promise.all(['700 30px "Playfair Display"','400 24px "Amiri Arabic"','700 14px Inter'].map(x=>document.fonts.load(x,'ن Aa'))); }catch(e){}
+    const cv=document.createElement('canvas'); cv.width=W*2; cv.height=H*2; const g=cv.getContext('2d'); g.scale(2,2); g.textBaseline='alphabetic';
+    const SERIF='"Playfair Display", Georgia, serif', SANS='Inter, -apple-system, Helvetica, Arial, sans-serif', AR='"Amiri Arabic", Amiri, serif';
+    const INK='#25291f', MUT='#6a6454', LINE='#e4d7b4', GOLD='#d9ac54', DG='#1b3a2c', GR='#2f7d4f';
+    const col=famColor(f.key).c, C=/^#[0-9a-f]{6}$/i.test(col)?col:'#2f7d5a';
+    const mix=(h,w)=>{ const n=parseInt(h.slice(1),16), r=n>>16, gg=(n>>8)&255, b=n&255, m=v=>Math.round(v+(255-v)*w); return 'rgb('+m(r)+','+m(gg)+','+m(b)+')'; };
+    const rr=(x,y,w,h,r)=>{ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); };
+    const T=(str,x,y,font,color,al,ls)=>{ g.font=font; g.fillStyle=color; g.textAlign=al||'left'; if('letterSpacing' in g) g.letterSpacing=ls||'0px'; g.fillText(str,x,y); if('letterSpacing' in g) g.letterSpacing='0px'; };
+    const fit=(str,font0,px,maxW,min)=>{ let p=px; g.font=font0(p); while(g.measureText(str).width>maxW&&p>(min||10)){ p-=1; g.font=font0(p); } return p; };
+    const lg=(x0,y0,x1,y1,a,b)=>{ const q=g.createLinearGradient(x0,y0,x1,y1); q.addColorStop(0,a); q.addColorStop(1,b); return q; };
+    const start=CALLS.m(sl.start), need=CALLS.need(f), t1=fmtTime(CALLS.hm(start)), t2=fmtTime(CALLS.hm(start+need));
+    const dt=CALLS.dateFor(sl.dow), dstr=fmtDate(CALLS.isoOf(dt)), dow=CALLS.DOW[sl.dow];
+    // frame
+    g.save(); rr(0,0,W,H,28); g.clip();
+    g.fillStyle=lg(0,0,0,H,'#fffdf6','#f8f0dc'); g.fillRect(0,0,W,H);
+    // header
+    g.fillStyle=lg(0,0,W,158,'#14301f','#2a5a41'); g.fillRect(0,0,W,158);
+    const pc=document.createElement('canvas'); pc.width=pc.height=44; const pg=pc.getContext('2d'); pg.strokeStyle='#d8ac4c'; pg.lineWidth=1; try{ pg.stroke(new Path2D('M22 4l4.5 11.5L38 12l-3.5 11.5L46 28l-11.5 4.5L38 44 26.5 40.5 22 52 17.5 40.5 6 44l3.5-11.5L-2 28l11.5-4.5L6 12l11.5 3.5z')); }catch(e){}
+    g.globalAlpha=.34; g.fillStyle=g.createPattern(pc,'repeat'); g.fillRect(0,0,W,158); g.globalAlpha=.10; g.fillStyle='#d8ac4c'; g.beginPath(); g.arc(W-18,-6,96,0,7); g.fill(); g.globalAlpha=1;
+    g.strokeStyle=GOLD; g.lineWidth=1.3; g.globalAlpha=.7; g.beginPath(); g.arc(58,62,33,0,7); g.stroke(); g.globalAlpha=1; g.fillStyle=GOLD; g.beginPath(); g.arc(58,62,27,0,7); g.fill();
+    T('ن',58,72,'400 30px '+AR,DG,'center');
+    T('AL-MADRASATU AN-NURIYYAH',106,52,'700 10.5px '+SANS,GOLD,'left','1.8px'); T('Your call time',106,92,'700 32px '+SERIF,'#f6ead0'); T('موعد مكالمتك',106,122,'400 22px '+AR,'#e8cf94');
+    g.fillStyle=GOLD; g.fillRect(0,155,W,5);
+    // time card
+    const y0=184; g.fillStyle='rgba(27,58,44,.10)'; rr(28,y0+5,W-56,214,24); g.fill();
+    rr(28,y0,W-56,214,24); g.fillStyle=lg(28,y0,W-28,y0+214,mix(C,.9),mix(C,.78)); g.fill();
+    g.save(); rr(28,y0,W-56,214,24); g.clip(); g.fillStyle=C; g.fillRect(28,y0,19,214); g.restore();
+    rr(28,y0,W-56,214,24); g.strokeStyle=C; g.lineWidth=2; g.stroke();
+    T(dow.toUpperCase(),58,y0+36,'700 12.5px '+SANS,C,'left','2px');
+    rr(W-168,y0+16,124,30,15); g.fillStyle='#fff'; g.fill(); g.strokeStyle=C; g.lineWidth=1.4; g.stroke(); T(dstr,W-106,y0+36,'700 13.5px '+SANS,INK,'center');
+    const tp=fit(t1,p=>'700 '+p+'px '+SERIF,60,W-176-10-58,34); T(t1,58,y0+112,'700 '+tp+'px '+SERIF,INK);
+    rr(W-176,y0+70,132,38,19); g.fillStyle=C; g.fill(); T('☎  You call',W-110,y0+94,'700 14px '+SANS,'#fff','center');
+    const ty=y0+150; rr(58,ty,W-116,8,4); g.fillStyle=C; g.fill();
+    [58,W-58].forEach(x=>{ g.beginPath(); g.arc(x,ty+4,9,0,7); g.fillStyle='#fff'; g.fill(); g.lineWidth=3; g.strokeStyle=C; g.stroke(); });
+    T(t1,58,ty+34,'700 13px '+SANS,INK); T(t2,W-58,ty+34,'700 13px '+SANS,INK,'right');
+    rr(W/2-46,ty+14,92,26,13); g.fillStyle='#fff'; g.fill(); g.lineWidth=1.2; g.strokeStyle=C; g.stroke(); T(need+' minutes',W/2,ty+32,'700 12.5px '+SANS,C,'center');
+    // who to call
+    const cy=y0+214+20; rr(28,cy,W-56,64,18); g.fillStyle='#fff'; g.fill(); g.lineWidth=1.3; g.strokeStyle=LINE; g.stroke();
+    g.beginPath(); g.arc(64,cy+32,20,0,7); g.fillStyle=DG; g.fill(); T('☎',64,cy+38,'400 17px '+SANS,GOLD,'center');
+    T('CALL',96,cy+24,'700 10px '+SANS,MUT,'left','1.2px'); T('Ustath Nuradin',96,cy+48,'700 18px '+SERIF,INK); T('أستاذ نور الدين',W-52,cy+43,'400 24px '+AR,DG,'right');
+    // family
+    const fy=cy+64+26, ms=f.members.slice(0,6), n=Math.max(ms.length,1), sw=(W-72)/n, KC=['#2f7d5a','#b4531a','#2f6f9a','#8a3f8f','#a07a1a','#b03a5b'];
+    T(fam?'FAMILY':'STUDENTS',36,fy+14,'700 10px '+SANS,MUT,'left','1.2px');
+    if(fam){ const fp=fit(String(f.label),p=>'400 '+p+'px '+AR,28,W-72-110,18); T(String(f.label),W-36,fy+16,'400 '+fp+'px '+AR,INK,'right'); }
+    const kr=n>5?20:24;
+    ms.forEach((m,i)=>{ const cx=36+sw*i+sw/2, k=KC[i%KC.length], nm=String(ptFirst(m));
+      g.beginPath(); g.arc(cx,fy+66,kr+5,0,7); g.fillStyle=mix(k,.85); g.fill(); g.beginPath(); g.arc(cx,fy+66,kr,0,7); g.fillStyle=k; g.fill(); g.lineWidth=3; g.strokeStyle='#fff'; g.stroke();
+      T(nm.charAt(0),cx,fy+66+kr*.33,'400 '+Math.round(kr*.92)+'px '+AR,'#fff','center');
+      const np=fit(nm,p=>'400 '+p+'px '+AR,17,sw-8,11); T(nm,cx,fy+116,'400 '+np+'px '+AR,INK,'center'); });
+    // good to know
+    const gy=fy+152; T('GOOD TO KNOW',36,gy,'700 10px '+SANS,MUT,'left','1.2px');
+    ['Call Ustath Nuradin at this time','Please have your child ready with the Qur’an','Find a quiet place before calling'].forEach((tx,i)=>{ const yy=gy+30+i*32;
+      g.beginPath(); g.arc(46,yy-4,11,0,7); g.fillStyle=GR; g.fill(); T('✓',46,yy,'800 12.5px '+SANS,'#fff','center'); T(tx,68,yy,'600 15px '+SANS,INK); });
+    // reply box (optional)
+    if(box){ const by=H-104; g.fillStyle='rgba(184,134,11,.16)'; rr(28,by+4,W-56,78,20); g.fill(); rr(28,by,W-56,78,20); g.fillStyle=lg(0,by,0,by+78,'#fbf0d0','#f3dfa6'); g.fill(); g.lineWidth=1.6; g.strokeStyle='#d8ac4c'; g.stroke();
+      T('Please reply “Yes” to confirm',W/2,by+33,'700 17px '+SANS,'#6b4a0a','center'); T('Ustath Nuradin  ·  Al-Madrasatu An-Nuriyyah',W/2,by+57,'500 12px '+SANS,'#7a6a48','center'); }
+    g.restore(); rr(1,1,W-2,H-2,27); g.lineWidth=1.5; g.strokeStyle=LINE; g.stroke();
+    return cv; },
+  imgSheet(key,v){ const f=CALLS.fams().find(x=>x.key===key), c=CALLS.cfg(), sl=f&&c.slots[key]; if(!f||!sl) return;
+    c.img=c.img||{box:true,fam:true}; const o0=c.img; const o=CALLS.ov(''), sh=o.firstElementChild; let cv=null, file=null, url='', seq=0;
+    const sw=(k,t,sub)=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)"><span><span style="font-weight:600;font-size:14px;display:block">${t}</span><span style="font-size:12px;color:var(--ink3)">${sub}</span></span><button type="button" data-imgsw="${k}" role="switch" aria-checked="${o0[k]!==false}" style="flex:none;width:56px;height:32px;border-radius:16px;border:0;cursor:pointer;background:${o0[k]!==false?'var(--green)':'var(--line2)'};position:relative"><span style="position:absolute;top:4px;${o0[k]!==false?'right:4px':'left:4px'};width:24px;height:24px;border-radius:50%;background:#fff"></span></button></div>`;
+    const done=()=>{ const k=CALLS.nst(f).k; if(k==='none'||k==='chg') CALLS.setN(f,'told'); CALLS.close(o); setTimeout(()=>keepY(()=>CALLS.render(v)),50); };
+    const share=async withText=>{ if(!file){ toast('One moment, the picture is still being made.'); return; }
+      const text=CALLS.remindText(f,sl), data={files:[file],title:'Your call time'}; if(withText) data.text=text;
+      try{ if(navigator.canShare&&navigator.canShare(data)){ await navigator.share(data); done(); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
+      const a=document.createElement('a'); a.href=url; a.download='AMAN-Call-Time.png'; document.body.appendChild(a); a.click(); a.remove();
+      if(withText){ try{ await navigator.clipboard.writeText(text); toast('Picture saved and text copied. Attach the picture in the chat and paste the text.'); }catch(e){ toast('Picture saved. Attach it in the chat.'); } } else toast('Sharing is not available here. The picture was saved. Attach it in the chat.'); };
+    const asText=async()=>{ const text=CALLS.remindText(f,sl), sm=CALLS.sms(f,text);
+      if(sm){ const a=document.createElement('a'); a.href=sm; document.body.appendChild(a); a.click(); a.remove(); done(); return; }
+      try{ await navigator.clipboard.writeText(text); toast('No phone on file. The text was copied.'); }catch(e){ toast('No phone on file for this family.'); } };
+    const draw=()=>{ const my=++seq; cv=null; file=null;
+      sh.innerHTML=`<div style="display:flex;align-items:center"><h3 style="margin:0;flex:1;font-size:19px">Send time to the <bdi dir="auto">${esc(f.label)}</bdi> family</h3><button class="cl-btn" id="imX" style="min-height:38px">Close</button></div>
+        <div style="font-size:13px;color:var(--ink3);margin-top:2px">${esc(CALLS.DOW[sl.dow])} ${esc(fmtDate(CALLS.isoOf(CALLS.dateFor(sl.dow))))} · ${esc(fmtTime(CALLS.hm(CALLS.m(sl.start))))}</div>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;align-items:flex-start">
+          <div style="flex:0 0 230px;max-width:100%;margin:0 auto"><div id="imPrev" style="width:230px;min-height:300px;border-radius:14px;border:1px solid var(--line);background:var(--surface2);display:flex;align-items:center;justify-content:center;color:var(--ink3);font-size:12.5px;overflow:hidden">Making the picture…</div></div>
+          <div style="flex:1;min-width:240px"><div style="display:flex;flex-direction:column;gap:8px">
+            <button type="button" class="cl-btn p" id="imImg" style="min-height:52px;background:#d9ac54;border-color:#d9ac54;color:#1b3a2c;font-weight:700;justify-content:center">🖼 Send as image</button>
+            <button type="button" class="cl-btn" id="imBoth" style="min-height:52px;justify-content:center">🖼＋💬 Image and text together</button>
+            <button type="button" class="cl-btn" id="imTxt" style="min-height:52px;justify-content:center">💬 Send as text</button></div>
+            <div style="margin-top:12px">${sw('box','Show the “Reply Yes to confirm” box','Turn it off to send the card without it.')}${sw('fam','Show the family name','Turn it off to hide it. Only the children’s names remain.')}</div>
+            <div style="font-size:12px;color:var(--ink3);margin-top:8px;line-height:1.5">Your switches are remembered. The app can’t press Send for you or see replies. Tap Confirmed yourself.</div></div></div>`;
+      $('#imX',sh).onclick=()=>CALLS.close(o); $('#imImg',sh).onclick=()=>share(false); $('#imBoth',sh).onclick=()=>share(true); $('#imTxt',sh).onclick=asText;
+      $$('[data-imgsw]',sh).forEach(b=>b.onclick=()=>{ const k=b.dataset.imgsw; o0[k]=o0[k]===false; DB.save(); draw(); });
+      CALLS.timeCard(f,o0).then(cnv=>{ if(my!==seq||!cnv) return; cv=cnv; url=cnv.toDataURL('image/png'); const pv=$('#imPrev',sh); if(pv) pv.innerHTML=`<img alt="Call time card" src="${url}" style="width:230px;display:block">`;
+        cnv.toBlob(b=>{ if(my===seq&&b) file=new File([b],'AMAN-Call-Time.png',{type:'image/png'}); },'image/png'); }).catch(()=>{ const pv=$('#imPrev',sh); if(pv) pv.textContent='Could not make the picture.'; }); };
+    draw(); },
   sms(f,text){ const d=CALLS.phone(f); return d?'sms:'+d+'?&body='+encodeURIComponent(text):''; },
-  remindText(f,s){ const par=CALLS.parent(f); return `As-salāmu ʿalaykum${par?' '+par:''}, this is Ustath Nur. Your call-and-pass time is ${CALLS.DOW[s.dow]} at ${CALLS.t12(CALLS.m(s.start))} for ${CALLS.names(f)} (about ${CALLS.need(f)} minutes). Please keep the students ready with their Qurʼān. Reply to confirm, or tell me if another time works better.`; },
+  remindText(f,s){ const par=CALLS.parent(f); return `As-salāmu ʿalaykum${par?' '+par:''}, this is Ustath Nuradin. Your call time is ${CALLS.DOW[s.dow]} at ${CALLS.t12(CALLS.m(s.start))} for ${CALLS.names(f)} (about ${CALLS.need(f)} minutes). Please have your child call me at this time, ready with the Qurʼān. Reply to confirm, or tell me if another time works better.`; },
   slotSheet(key,v){ const f=CALLS.fams().find(x=>x.key===key), c=CALLS.cfg(), s=c.slots[key]; if(!f||!s) return; const fc=famColor(key), a=CALLS.m(s.start), ph=CALLS.phone(f), sm=CALLS.sms(f,CALLS.remindText(f,s));
     const o=CALLS.ov(`<div style="border-radius:16px;background:${fc.c};color:#fff;padding:14px 16px"><div style="font-size:10px;font-weight:700;letter-spacing:.12em;opacity:.85">FAMILY</div><div style="font-size:26px"><bdi>${esc(f.label)}</bdi></div><div style="font-size:13px;opacity:.9">${f.members.map(ptFirst).map(esc).join(' · ')}</div></div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px"><label style="font-size:12px;font-weight:700">Day<select id="clD" style="width:100%;margin-top:4px">${CALLS.ORDER.map(d=>`<option value="${d}" ${d===s.dow?'selected':''}>${CALLS.DOW[d]}</option>`).join('')}</select></label><label style="font-size:12px;font-weight:700">Start<input id="clS" type="time" step="60" value="${CALLS.hm(a)}" style="width:100%;margin-top:4px"></label><label style="font-size:12px;font-weight:700">Min each<input id="clP" type="number" min="1" max="180" inputmode="numeric" value="${s.per||c.per}" style="width:100%;margin-top:4px"></label></div>
@@ -14934,7 +15025,7 @@ const CALLS={
       if(lg){ sh.innerHTML=CALLS.logHTML(m,lg,fc,lg.mins); CALLS.logWire(sh,m,lg,back=>{ if(back===true) lg=null; draw(); },()=>{ const undo=CALLS.logSave(m,lg,lg.mins), res=lg.res, att=lg.att; toast(ptFirst(m)+': '+({pass:'passed',redo:'redo',absent:att==='E'?'excused absence':'absent'})[res]+' · saved to tracker',()=>{ undo(); try{ done(); }catch(e){} }); i++; left=per*60; run=false; lg=null; draw(); }); return; }
       const mm=String(Math.floor(Math.abs(left)/60)).padStart(2,'0')+':'+String(Math.abs(left)%60).padStart(2,'0'), C=2*Math.PI*52, frac=Math.max(0,Math.min(1,left/(per*60)));
       let pos=''; try{ pos=Dashboard.posLine(m); }catch(e){}
-      const late=nxt&&CALLS.sms(nxt.f,`As-salāmu ʿalaykum, this is Ustath Nur. I am running about 10 minutes late for your call-and-pass time today. Jazakum Allahu khayran for your patience.`);
+      const late=nxt&&CALLS.sms(nxt.f,`As-salāmu ʿalaykum, this is Ustath Nuradin. I am running about 10 minutes late for your call-and-pass time today. Jazakum Allahu khayran for your patience.`);
       sh.innerHTML=`<div style="border-radius:16px;background:${fc.c};color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px"><div style="flex:1;min-width:0"><div style="font-size:10px;font-weight:700;letter-spacing:.12em;opacity:.85">ON CALL · ${i+1} OF ${queue.length}</div><div style="font-size:26px;line-height:1.2"><bdi>${esc(f.label)}</bdi></div><div style="font-size:12.5px;opacity:.9">${esc(CALLS.parent(f)||'Parent')}${ph?' · '+esc(ph.replace(/(\d{3})(\d{3})(\d{4})$/,'($1) $2-$3')):''}</div></div>${ph?`<a class="cl-btn g" href="tel:${ph}">📞 Call</a>`:'<span style="font-size:12px;opacity:.85">No phone on file</span>'}</div>
         <div style="display:flex;align-items:center;gap:16px;margin-top:14px"><svg width="128" height="128" viewBox="0 0 128 128"><circle cx="64" cy="64" r="52" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="64" cy="64" r="52" fill="none" stroke="${left<0?'var(--bad)':fc.c}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-frac)}" transform="rotate(-90 64 64)"/><text x="64" y="70" text-anchor="middle" font-size="24" font-weight="700" font-family="var(--f-display)" fill="${left<0?'var(--bad)':'currentColor'}">${left<0?'+':''}${mm}</text><text x="64" y="88" text-anchor="middle" font-size="10" fill="var(--ink3)">of ${per} min</text></svg>
         <div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:10px">${avatarHTML(m,'width:48px;height:48px;border-radius:50%;font-size:16px')}<div style="font-size:24px;line-height:1.2" dir="auto"><bdi>${esc(ptFirst(m))}</bdi></div></div><div style="font-size:13px;color:var(--ink3);margin-top:6px">${esc(pos)}</div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="cl-btn" id="clGo">${run?'⏸ Pause':'▶ Start timer'}</button><button class="cl-btn" id="clPos">⚡ Position</button></div></div></div>
