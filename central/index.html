@@ -1363,7 +1363,7 @@ a,button,input,select,textarea,[data-go],label{touch-action:manipulation;-webkit
       <h1>AMAN Central<span class="ar">المدرسة النورية</span></h1>
     </div>
     <nav class="nav" id="nav"></nav>
-    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 150<span id="foot-count" hidden>0</span></div>
+    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 151<span id="foot-count" hidden>0</span></div>
   </aside>
   <nav id="tabbar" aria-label="Quick navigation"><a href="#/dashboard" data-tb="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>Home</a><a href="#/students" data-tb="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.5-6 7-6s6.2 2 7 6"/></svg>Students</a><a href="#" data-tb="classmode" id="tbClass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></svg>Class Mode</a><a href="#/posupdate" data-tb="posupdate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>Quick update</a><a href="#" data-tb="more" id="tbMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</a></nav>
 
@@ -4937,7 +4937,7 @@ const Router = {
     const {id,param} = this.parse();
     if(SUB_MODE){ const g=SubMode.guard(id,param); if(g){ this.current=g; try{ history.replaceState(null,'',g); }catch(e){} return this.render(); } }
     const m = Registry.get(id) || Registry.get('dashboard');
-    const _rk=id+'/'+(param||''), _keep=(!this._fresh&&this._rk===_rk)?(window.scrollY||document.documentElement.scrollTop||0):0; this._fresh=false; this._rk=_rk;
+    const _rk=id+'/'+(param||''), _keep=(!this._fresh&&this._rk===_rk)?(window.scrollY||document.documentElement.scrollTop||0):0; this._wasFresh=!!(this._fresh||this._rk!==_rk); this._fresh=false; this._rk=_rk;
     try{ Rewards.check(); }catch(e){ console.error('rewards',e); }
     const v = $('#view'); v.innerHTML='';
     m.render(v, param);
@@ -17661,6 +17661,22 @@ const AX2_CSS=`
   .ax-detail{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow-y:auto;overscroll-behavior:contain}
 }
 .ax-detail{scroll-margin-top:76px}
+
+.ax-closerow{display:none}
+.ax-hk{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.ax-hkc{display:flex;align-items:center;gap:10px;background:var(--ft,var(--surface2));border:1.5px solid var(--fc,var(--line2));border-radius:16px;padding:10px 12px}
+.ax-hkc>i{flex:0 0 36px;height:36px;border-radius:50%;background:var(--fc,var(--axg));color:#fff;display:grid;place-items:center;font:700 16px var(--f-display);font-style:normal}
+.ax-hkc>span{flex:1;min-width:0;display:flex;flex-direction:column}
+.ax-hkc b{font-size:16px;line-height:1.2}.ax-hkc small{font-size:12.5px;color:var(--ink2);white-space:nowrap}
+.ax-hkc em{font:700 11.5px var(--f-ui);font-style:normal;color:var(--ok)}.ax-hkc em.w{color:#b8860b}
+.ax[data-scr="list"] .ax-detail{display:none}
+@media (min-width:821px){
+  .ax-closerow{display:flex;justify-content:flex-end;margin-bottom:-6px}
+  .ax[data-scr="list"] .ax-listpane{flex:1 1 100%;max-width:none}
+  .ax[data-scr="list"] .ax-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));column-gap:6px;align-items:start}
+  .ax[data-scr="list"] .ax-rows>.ax-gh,.ax[data-scr="list"] .ax-rows>.ax-gh-b,.ax[data-scr="list"] .ax-rows>.ax-sub{grid-column:1/-1}
+  .ax[data-scr="list"] .ax-rows>.ax-fam{width:calc(100% - 24px)}
+}
 `;
 
 const Admissions = {
@@ -17795,6 +17811,7 @@ const Admissions = {
       else if(!['notfit','enrolled','noresponse'].includes(g.stage)&&!a.fu&&admAgeDays(a)>=2) extra=' · '+admAgeDays(a)+' days quiet';
       return sub+extra; };
     // selection
+    if(Router._wasFresh){ Admissions._scr='list'; Router._wasFresh=false; }
     let selG=groups.find(g=>g.m.some(x=>x.id===Admissions._sel));
     if(!selG||(shown.length&&!shown.includes(selG)&&!Admissions._selPinned)) selG=shown.find(needs)||shown[0]||selG||null;
     Admissions._sel=selG?selG.id:null;
@@ -17863,7 +17880,7 @@ const Admissions = {
         <div style="padding:4px 14px 10px;display:flex;flex-direction:column;gap:10px">
           <label class="ax-search"><span aria-hidden="true">🔎</span><input type="search" id="admFind" placeholder="Find applicant or parent" aria-label="Find applicant or parent" value="${esc(Admissions._find||'')}"></label>
           <div class="ax-chips"><button class="ax-chip${flt==='all'?' on':''}" data-axf="all" aria-pressed="${flt==='all'}">All ${ordered.length}</button><button class="ax-chip${flt==='need'?' on':''}" data-axf="need" aria-pressed="${flt==='need'}">Needs action ${needN}</button></div>
-        </div>${listRows}</section>`;
+        </div><div class="ax-rows">${listRows}</div></section>`;
 
     const stepCnt=ADM_STEPS.map((_,i)=>groups.filter(g=>admStepOf(g.a)===i+1).length), enrN=groups.filter(g=>g.stage==='enrolled').length, hasDay=d.admissions.some(a=>a.stage==='interview'&&a.interviewDate);
     const stepsHTML=`<section class="ax-card axs ax-only-list"><div class="axs-row">${ADM_STEPS.map((n,i)=>`<button type="button" class="axs-b${Admissions._step===i+1?' on':''}${stepCnt[i]?'':' z'}" data-axstep="${i+1}" aria-pressed="${Admissions._step===i+1}"><i>${i+1}</i><span><b>${esc(n)}</b><small>${stepCnt[i]} ${stepCnt[i]===1?'family':'families'}</small></span></button>`).join('')}</div>
@@ -17926,9 +17943,11 @@ const Admissions = {
       const track=st==='waitlist'&&wlp?`<div><div class="ax-lab" style="margin-bottom:6px">Place in line</div><div style="display:flex;gap:6px;flex-wrap:wrap">${wlList.map((x,i)=>`<span title="${esc(x.names)}" style="width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;border:2px solid ${i+1===wlp?'var(--gold)':'var(--line2)'};background:${i+1===wlp?'var(--gold-soft)':'transparent'};color:var(--ink)">${i+1}</span>`).join('')}</div></div>`:'';
       const tg=rowTag(g);
       const head=`<div class="ax-mbar"><button class="btn btn-o btn-sm" data-axback="1">Back</button><b dir="auto" style="flex:1;min-width:0;font-size:18px">${esc(g.title)}</b>${tg[0]?`<span class="tag ${tcls[tg[1]]}">${esc(tg[0])}</span>`:''}</div>
+        <div class="ax-closerow"><button type="button" class="btn btn-o btn-sm" data-axback="1" aria-label="Back to all families">✕ All families</button></div>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px"><div class="adm-avatar lg" data-phase="${admPhaseKey(a)}">${esc(((a.studentName||'?').trim().charAt(0)||'?').toUpperCase())}</div>
-          <div style="flex:1 1 220px;min-width:0"><div class="ax-h2" dir="auto" style="font-size:28px;line-height:1.15;overflow-wrap:anywhere">${esc(g.title)}</div><div class="ax-sub" style="margin-top:3px">${esc(g.m.map(k=>[admFirstName(k.studentName),k.studentAge?k.studentAge+' yrs':'',k.studentGrade||''].filter(Boolean).join(', ')).join('  ·  '))}</div></div>
-          <span class="tag ${admStageTagClass(a)}">${esc(admStageDisplay(a))}${wlp?' #'+wlp:''}</span>${admNsTags(a)}</div>`;
+          <div style="flex:1 1 220px;min-width:0"><div class="ax-h2" dir="auto" style="font-size:28px;line-height:1.15;overflow-wrap:anywhere">${esc(g.title)}</div><div class="ax-sub" style="margin-top:3px">${g.m.length} ${g.m.length===1?'child':'children'}${a.parentPhone?' · '+esc(a.parentPhone):''}</div></div>
+          <span class="tag ${admStageTagClass(a)}">${esc(admStageDisplay(a))}${wlp?' #'+wlp:''}</span>${admNsTags(a)}</div>
+        <div class="ax-hk">${(()=>{ const sk=['review','interview','waitlist'].includes(st), open=admSeats().open>=g.m.length; return g.m.map(k=>{ const fn=admFirstName(k.studentName); return `<div class="ax-hkc"><i>${esc((fn.charAt(0)||'?').toUpperCase())}</i><span><b dir="auto">${esc(fn)}</b><small>${esc([k.studentAge?k.studentAge+' yrs':'',k.studentGrade||''].filter(Boolean).join(' · ')||'Age not given')}</small></span>${sk?`<em class="${open?'':'w'}">${open?'Seat open':'Waits'}</em>`:''}</div>`; }).join(''); })()}</div>`;
       const tabs=`<div class="ax-tabs" role="tablist" aria-label="Family sections">${[['msg','Message'],['det','Family details'],['hist','History']].map(([k,l])=>`<button type="button" role="tab" class="ax-chip${tab()===k?' on':''}" aria-selected="${tab()===k}" data-axtab="${k}">${l}</button>`).join('')}</div>`;
       let body='';
       if(tab()==='msg'){
@@ -17965,7 +17984,7 @@ const Admissions = {
       Admissions._wireActions(det); wireCommon(det);
       $$('[data-axtab]',det).forEach(b=>b.onclick=()=>{ Admissions._tab=b.dataset.axtab; drawDetail(); });
       $$('[data-axkind]',det).forEach(b=>b.onclick=()=>{ (Admissions._kind=Admissions._kind||{})[g.a.id]=b.dataset.axkind; drawDetail(); });
-      $$('[data-axback]',det).forEach(b=>b.onclick=()=>{ Admissions._scr='list'; root.dataset.scr='list'; window.scrollTo(0,0); });
+      $$('[data-axback]',det).forEach(b=>b.onclick=()=>{ Admissions._scr='list'; root.dataset.scr='list'; if(window.innerWidth<=820) window.scrollTo(0,0); });
       $$('[data-axagr]',det).forEach(b=>b.onclick=()=>Admissions.syncAgreements());
       const rn=$('#axRvNote',det); if(rn&&g) rn.onchange=()=>{ g.m.forEach(x=>{ x.reviewNote=rn.value.trim(); }); DB.save(); };
       $$('[data-axrev]',det).forEach(b=>b.onclick=()=>{ g.m.forEach(x=>{ x.reviewedOn=today(); if(rn) x.reviewNote=rn.value.trim(); admLog(x,'Application reviewed'); }); DB.save(); toast('Marked reviewed'); Router.render(); });
