@@ -1363,7 +1363,7 @@ a,button,input,select,textarea,[data-go],label{touch-action:manipulation;-webkit
       <h1>AMAN Central<span class="ar">المدرسة النورية</span></h1>
     </div>
     <nav class="nav" id="nav"></nav>
-    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 154<span id="foot-count" hidden>0</span></div>
+    <div class="side-foot"><span id="footbk"></span><br>v1.2 · build 155<span id="foot-count" hidden>0</span></div>
   </aside>
   <nav id="tabbar" aria-label="Quick navigation"><a href="#/dashboard" data-tb="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>Home</a><a href="#/students" data-tb="students"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-4 3.5-6 7-6s6.2 2 7 6"/></svg>Students</a><a href="#" data-tb="classmode" id="tbClass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></svg>Class Mode</a><a href="#/posupdate" data-tb="posupdate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>Quick update</a><a href="#" data-tb="more" id="tbMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</a></nav>
 
@@ -14414,7 +14414,7 @@ function famColor(key){
   return {c, t:`color-mix(in srgb,${c} 13%,var(--surface))`, t2:`color-mix(in srgb,${c} 22%,var(--surface))`};
 }
 const CALL_TODAY=()=>today();
-/* ================= build 154: PRAYER (prayer times worked out on the device) ================= */
+/* ================= build 155: PRAYER (prayer times worked out on the device) ================= */
 const PRAYER={
   METHODS:{isna:{n:'ISNA',d:'Fajr and Isha 15°',f:15,i:15},mwl:{n:'Muslim World League',d:'18° and 17°',f:18,i:17},umm:{n:'Umm al-Qura',d:'18.5° · Isha 90 min',f:18.5,im:90},egy:{n:'Egyptian',d:'19.5° and 17.5°',f:19.5,i:17.5},kar:{n:'Karachi',d:'18° and 18°',f:18,i:18}},
   KEYS:['fajr','dhuhr','asr','maghrib','isha'], NAMES:{fajr:'Fajr',sunrise:'Sunrise',dhuhr:'Dhuhr',asr:'Asr',maghrib:'Maghrib',isha:'Isha'},
@@ -14567,18 +14567,18 @@ const CALLS={
     c.v144=1;
     if(gone){ const recent=c.last&&c.last.when&&((new Date(t+'T12:00')-new Date(c.last.when+'T12:00'))/864e5)<=6; c.last={when:t,slots:Object.assign({},recent?c.last.slots:{},gone)}; try{ DB.save(); }catch(e){} } },
   lastCount(){ const c=CALLS.cfg(); if(!c.last||!c.last.slots) return 0; const have=new Set(CALLS.fams().map(f=>f.key)); return Object.keys(c.last.slots).filter(k=>have.has(k)&&!c.slots[k]).length; },
-  clearAll(v){ const c=CALLS.cfg(), keys=Object.keys(c.slots||{}).filter(k=>c.slots[k]); if(!keys.length) return;
+  clearAll(v,dow){ const c=CALLS.cfg(), keys=Object.keys(c.slots||{}).filter(k=>c.slots[k]&&(dow==null||c.slots[k].dow===dow)); if(!keys.length) return;
     const snap={slots:{},notify:{}}, oldLast=c.last?JSON.stringify(c.last):null; c.notify=c.notify||{};
     keys.forEach(k=>{ snap.slots[k]=c.slots[k]; if(c.notify[k]) snap.notify[k]=c.notify[k]; });
     const t=CALLS.isoOf(new Date()), kept={}; keys.forEach(k=>{ const o=c.slots[k]; kept[k]={dow:o.dow,start:o.start,per:o.per}; });
     c.last={when:t,slots:Object.assign({},(c.last&&c.last.slots)||{},kept)};
     keys.forEach(k=>{ delete c.slots[k]; delete c.notify[k]; }); DB.save();
-    toast('Cleared '+keys.length+' call time'+(keys.length===1?'':'s'),()=>{ Object.assign(c.slots,snap.slots); Object.assign(c.notify,snap.notify); c.last=oldLast?JSON.parse(oldLast):undefined; if(!c.last) delete c.last; DB.save(); keepY(()=>CALLS.render(v)); });
+    toast('Cleared '+keys.length+' call time'+(keys.length===1?'':'s')+(dow==null?'':' on '+CALLS.DOW[dow]),()=>{ Object.assign(c.slots,snap.slots); Object.assign(c.notify,snap.notify); c.last=oldLast?JSON.parse(oldLast):undefined; if(!c.last) delete c.last; DB.save(); keepY(()=>CALLS.render(v)); });
     keepY(()=>CALLS.render(v)); },
-  clearAsk(v){ const c=CALLS.cfg(), n=Object.keys(c.slots||{}).filter(k=>c.slots[k]).length; if(!n) return;
-    const tell=CALLS.fams().filter(f=>c.slots[f.key]&&['told','conf'].includes(CALLS.nst(f).k)).length;
-    const o=CALLS.ov(`<div class="cl-sheet" style="max-width:420px"><h3 style="margin:0 0 6px">Clear the whole week?</h3><p style="margin:0 0 14px;font-size:14px;color:var(--ink2);line-height:1.5">This removes all <b>${n}</b> call time${n===1?'':'s'} from the board${tell?`, including <b>${tell}</b> you already told or confirmed`:''}. Nothing is sent to families. You can undo right after, and “Copy last week” will bring them back.</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="cl-btn" id="clcX">Keep them</button><button class="cl-btn" id="clcGo" style="background:#a63d2f;color:#fff;border-color:#a63d2f">Clear ${n}</button></div></div>`);
-    $('#clcX',o).onclick=()=>CALLS.close(o); $('#clcGo',o).onclick=()=>{ CALLS.close(o); CALLS.clearAll(v); }; },
+  clearAsk(v,dow){ const c=CALLS.cfg(), inD=k=>c.slots[k]&&(dow==null||c.slots[k].dow===dow), n=Object.keys(c.slots||{}).filter(inD).length; if(!n) return;
+    const tell=CALLS.fams().filter(f=>inD(f.key)&&['told','conf'].includes(CALLS.nst(f).k)).length;
+    const o=CALLS.ov(`<div class="cl-sheet" style="max-width:420px"><h3 style="margin:0 0 6px">${dow==null?'Clear the whole week?':'Clear '+CALLS.DOW[dow]+'?'}</h3><p style="margin:0 0 14px;font-size:14px;color:var(--ink2);line-height:1.5">This removes ${dow==null?'all ':''}<b>${n}</b> call time${n===1?'':'s'} from ${dow==null?'the board':CALLS.DOW[dow]}${tell?`, including <b>${tell}</b> you already told or confirmed`:''}. Nothing is sent to families. You can undo right after, and “Copy last week” can bring them back.</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="cl-btn" id="clcX">Keep them</button><button class="cl-btn" id="clcGo" style="background:#a63d2f;color:#fff;border-color:#a63d2f">Clear ${n}</button></div></div>`);
+    $('#clcX',o).onclick=()=>CALLS.close(o); $('#clcGo',o).onclick=()=>{ CALLS.close(o); CALLS.clearAll(v,dow); }; },
   restoreLast(v,quiet){ const c=CALLS.cfg(); if(!c.last) return; const have=new Set(CALLS.fams().map(f=>f.key)), added=[]; Object.keys(c.last.slots).forEach(k=>{ if(have.has(k)&&!c.slots[k]){ const o=c.last.slots[k]; c.slots[k]={dow:o.dow,start:o.start}; if(o.per) c.slots[k].per=o.per; added.push(k); } });
     DB.save(); if(quiet){ toast('Copied '+added.length+' call time'+(added.length===1?'':'s')+' from last week',()=>{ added.forEach(k=>delete c.slots[k]); DB.save(); }); return added.length; } toast('Copied '+added.length+' call time'+(added.length===1?'':'s')+' from last week',()=>{ added.forEach(k=>delete c.slots[k]); DB.save(); CALLS.render(v); }); CALLS.render(v); },
   DEFWIN(){ const w={6:['09:00','20:00'],0:['09:00','20:00']}; [1,2,3,4,5].forEach(d=>w[d]=['17:30','21:00']); return w; },
@@ -14601,7 +14601,7 @@ const CALLS={
   parent(f){ return f.members.map(m=>AI2.stuParent(m)).find(Boolean)||''; },
   names(f){ const n=f.members.map(ptFirst); return n.length>1?n.slice(0,-1).join(', ')+' and '+n[n.length-1]:n[0]; },
   daySlots(dow){ const c=CALLS.cfg(), all=CALLS.fams(); return all.filter(f=>c.slots[f.key]&&c.slots[f.key].dow===dow).map(f=>({f,s:c.slots[f.key],a:CALLS.m(c.slots[f.key].start),b:CALLS.m(c.slots[f.key].start)+CALLS.need(f)})).sort((x,y)=>x.a-y.a); },
-  /* build 154: a call that sits on a prayer or blocked time gets a suggested new time. Nothing moves until you tap. */
+  /* build 155: a call that sits on a prayer or blocked time gets a suggested new time. Nothing moves until you tap. */
   fixFor(f){ const c=CALLS.cfg(), sl=c.slots[f.key]; if(!sl) return null; const d=sl.dow, len=CALLS.need(f), a0=CALLS.m(sl.start), hits=CALLS.hit(d,a0,a0+len); if(!hits.length) return null;
     const w=c.win[d], end=w?CALLS.m(w[1]):1440, others=CALLS.daySlots(d).filter(x=>x.f.key!==f.key), buf=c.buf||0, top=Math.max.apply(null,hits.map(k=>k.b));
     for(let m=Math.ceil(top/5)*5; m+len<=end; m+=5){ if(CALLS.hit(d,m,m+len).length) continue; if(others.some(o=>o.a<m+len+buf&&m-buf<o.b)) continue; return {m,hit:hits.find(k=>k.b===top)||hits[0]}; }
@@ -14621,7 +14621,7 @@ const CALLS={
   .cl-body{position:relative}.cl-hr{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
   .cl-win{position:absolute;left:0;right:0;background:color-mix(in srgb,var(--green) 6%,transparent)}
   .cl-no{position:absolute;left:0;right:0;pointer-events:none;background:repeating-linear-gradient(135deg,rgba(110,100,80,.20) 0 5px,rgba(110,100,80,.07) 5px 10px);border-top:1px dashed rgba(110,100,80,.5);border-bottom:1px dashed rgba(110,100,80,.5);overflow:hidden}.cl-no span{display:block;font-size:10px;font-weight:700;color:var(--ink2);padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .cl-head{position:relative}.cl-dfill{position:absolute;right:3px;top:4px;width:36px;height:36px;border-radius:12px;border:1.5px solid var(--line2);background:var(--surface);cursor:pointer;font-size:15px;padding:0;line-height:1}.cl-dfill:active{background:var(--green)}
+  .cl-head{position:relative}.cl-dclr{position:absolute;left:3px;top:4px;width:36px;height:36px;border-radius:12px;border:1.5px solid var(--line2);background:var(--surface);cursor:pointer;font-size:14px;padding:0;line-height:1}.cl-dclr:active{background:#f3d6d1}.cl-dfill{position:absolute;right:3px;top:4px;width:36px;height:36px;border-radius:12px;border:1.5px solid var(--line2);background:var(--surface);cursor:pointer;font-size:15px;padding:0;line-height:1}.cl-dfill:active{background:var(--green)}
   .cl-blk{position:absolute;left:3px;right:3px;border-radius:10px;padding:4px 8px 4px 12px;cursor:grab;touch-action:none;overflow:hidden;border:1.6px solid var(--fc);background:var(--ft);box-sizing:border-box;user-select:none}
   .cl-blk:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--fc)}
   .cl-blk b{display:block;font-size:14px;line-height:1.2}.cl-blk small{font-size:10.5px;color:var(--ink3)}.cl-blk.bad{outline:2px solid var(--bad)}
@@ -14647,7 +14647,7 @@ const CALLS={
     const H=(hi-lo)*P+14, hrs=[]; for(let m=lo;m<=hi;m+=60) hrs.push(m);
     const un=fams.filter(f=>!c.slots[f.key]);
     const cols=days.map(d=>{ const L=CALLS.daySlots(d), w=c.win[d];
-      return `<div class="cl-col" data-cldow="${d}"><div class="cl-head">${CALLS.DOW[d].slice(0,3)}<small>${L.length?L.length+' famil'+(L.length>1?'ies':'y'):'open'}</small>${un.length&&w?`<button class="cl-dfill" data-cldfill="${d}" aria-label="Auto-fill ${CALLS.DOW[d]}" title="Auto-fill ${CALLS.DOW[d]}">✨</button>`:''}</div><div class="cl-body" style="height:${H}px">${hrs.map(m=>`<div class="cl-hr" style="top:${(m-lo)*P}px"></div>`).join('')}${w?`<div class="cl-win" style="top:${(CALLS.m(w[0])-lo)*P}px;height:${(CALLS.m(w[1])-CALLS.m(w[0]))*P}px"></div>`:''}${CALLS.noHTML(d,lo,hi,P)}
+      return `<div class="cl-col" data-cldow="${d}"><div class="cl-head">${L.length?`<button class="cl-dclr" data-cldclr="${d}" aria-label="Clear ${CALLS.DOW[d]}" title="Clear ${CALLS.DOW[d]}">🗑</button>`:''}${CALLS.DOW[d].slice(0,3)}<small>${L.length?L.length+' famil'+(L.length>1?'ies':'y'):'open'}</small>${un.length&&w?`<button class="cl-dfill" data-cldfill="${d}" aria-label="Auto-fill ${CALLS.DOW[d]}" title="Auto-fill ${CALLS.DOW[d]}">✨</button>`:''}</div><div class="cl-body" style="height:${H}px">${hrs.map(m=>`<div class="cl-hr" style="top:${(m-lo)*P}px"></div>`).join('')}${w?`<div class="cl-win" style="top:${(CALLS.m(w[0])-lo)*P}px;height:${(CALLS.m(w[1])-CALLS.m(w[0]))*P}px"></div>`:''}${CALLS.noHTML(d,lo,hi,P)}
       ${L.map(x=>{ const fc=famColor(x.f.key); return `<div class="cl-blk ${CALLS.overlap(d,x.f.key)?'bad':''}" data-clblk="${esc(x.f.key)}" data-st="${CALLS.nst(x.f).k}" style="--fc:${fc.c};--ft:${fc.t};top:${(x.a-lo)*P}px;height:${Math.max(42,(x.b-x.a)*P-3)}px"><b dir="auto"><bdi>${esc(x.f.label)}</bdi></b><small>${CALLS.t12(x.a)}–${CALLS.t12(x.b)} · ${x.f.members.length} ${x.f.members.length>1?'children':'child'}</small></div>`; }).join('')}</div></div>`; }).join('');
     return `<div class="cl-board"><div class="cl-axis"><div class="cl-head" style="border-right:0">&nbsp;</div><div style="position:relative;height:${H}px">${hrs.map(m=>`<span style="top:${(m-lo)*P}px">${CALLS.t12(m)}</span>`).join('')}</div></div>${cols}</div>
       <div class="card" style="margin-top:12px;padding:14px"><div style="font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)">Not scheduled · ${un.length} ${un.length===1?'family':'families'}</div>
@@ -14687,8 +14687,9 @@ const CALLS={
     $$('[data-clfix]',v).forEach(b=>b.onclick=()=>{ const f=CALLS.fams().find(x=>x.key===b.dataset.clfix), c=CALLS.cfg(), sl=f&&c.slots[f.key], m=+b.dataset.m; if(!sl||isNaN(m)) return; sl.start=CALLS.hm(m); DB.save(); toast('Moved to '+fmtTime(CALLS.hm(m))+'.'); keepY(()=>CALLS.render(v)); });
     $$('[data-cllog]',v).forEach(b=>b.onclick=()=>CALLS.logOne(b.dataset.cllog,()=>keepY(()=>CALLS.render(v))));
     $$('[data-clsel]',v).forEach(b=>b.onclick=()=>{ CALLS.sel=CALLS.sel===b.dataset.clsel?'':b.dataset.clsel; CALLS.render(v); });
+    $$('[data-cldclr]',v).forEach(b=>b.onclick=e=>{ e.stopPropagation(); CALLS.sel=''; CALLS.clearAsk(v,+b.dataset.cldclr); });
     $$('[data-cldfill]',v).forEach(b=>b.onclick=e=>{ e.stopPropagation(); CALLS.sel=''; CALLS.autofill(v,+b.dataset.cldfill); });
-    $$('.cl-col',v).forEach(col=>col.addEventListener('click',e=>{ if(!CALLS.sel||e.target.closest('.cl-blk,.cl-dfill')) return; const body=col.querySelector('.cl-body'), y=e.clientY-body.getBoundingClientRect().top; if(y<0) return; const min=CALLS._lo+Math.round(y/CALLS.PXM/5)*5; CALLS.place(CALLS.sel,+col.dataset.cldow,min); CALLS.sel=''; CALLS.render(v); }));
+    $$('.cl-col',v).forEach(col=>col.addEventListener('click',e=>{ if(!CALLS.sel||e.target.closest('.cl-blk,.cl-dfill,.cl-dclr')) return; const body=col.querySelector('.cl-body'), y=e.clientY-body.getBoundingClientRect().top; if(y<0) return; const min=CALLS._lo+Math.round(y/CALLS.PXM/5)*5; CALLS.place(CALLS.sel,+col.dataset.cldow,min); CALLS.sel=''; CALLS.render(v); }));
     $$('.cl-blk',v).forEach(b=>CALLS.drag(b,v)); },
   place(key,dow,min){ const c=CALLS.cfg(), old=c.slots[key]||{}; c.slots[key]=Object.assign({},old,{dow,start:CALLS.hm(min)}); DB.save(); const f=CALLS.fams().find(x=>x.key===key); if(f){ const h=CALLS.hit(dow,min,min+CALLS.need(f)); if(h.length) toast('Heads up: this overlaps '+h.map(k=>k.label).join(', ')); } },
   drag(b,v){ let st=null, moved=false; const key=b.dataset.clblk;
